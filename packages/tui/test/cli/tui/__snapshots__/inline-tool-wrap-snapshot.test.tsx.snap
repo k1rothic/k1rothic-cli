@@ -1,0 +1,22 @@
+// Bun Snapshot v1, https://bun.sh/docs/test/snapshots
+
+exports[`TUI inline tool wrapping snapshots consecutive grep, glob, and read rows at a narrow width 1`] = `
+"   ✱ Grep "K1ROTHIC.*DB|database|sqlite|drizzle|dev.*db|data.
+     *dir|xdg|APPDATA" in packages/k1rothic/src (151 matches)
+   ✱ Glob "**/*db*" in packages/k1rothic (6 matches)
+   → Read packages/k1rothic/src/storage/db.ts [offset=1, limit=130]
+   → Read packages/k1rothic/src/index.ts [offset=1, limit=100]
+   ✱ Grep "export const K1ROTHIC_DB|K1ROTHIC_DB|K1ROTHIC_DEV|Global\\.
+     Path\\.data|data =" in packages/k1rothic/src (115 matches)"
+`;
+
+exports[`TUI inline tool wrapping snapshots expanded tool errors under the tool text 1`] = `
+"   ✱ Grep "K1ROTHIC.*DB|database|sqlite|drizzle|dev.*db|data.
+     *dir|xdg|APPDATA" in packages/k1rothic/src (151 matches)
+   ✱ Glob "**/*db*" in packages/k1rothic (6 matches)
+   → Read packages/k1rothic/src/storage/db.ts [offset=1, limit=130]
+   → Read packages/k1rothic/src/index.ts [offset=1, limit=100]
+     No LSP server available for this file type.
+   ✱ Grep "export const K1ROTHIC_DB|K1ROTHIC_DB|K1ROTHIC_DEV|Global\\.
+     Path\\.data|data =" in packages/k1rothic/src (115 matches)"
+`;

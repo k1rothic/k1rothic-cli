@@ -1,0 +1,10 @@
+[Desktop Entry]
+Name=K1rothic
+Exec=/opt/K1rothic/ai.k1rothic %U
+Terminal=false
+Type=Application
+Icon=ai.k1rothic
+StartupWMClass=ai.k1rothic.desktop
+NoDisplay=true
+Comment=Open source AI coding agent
+Categories=Development;

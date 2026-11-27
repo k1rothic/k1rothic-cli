@@ -1,0 +1,19 @@
+{
+  "$schema": "https://opencode.ai/config.json",
+  "provider": {},
+  "permission": {},
+  "references": {
+    "effect": {
+      "repository": "github.com/Effect-TS/effect-smol",
+      "description": "Use for Effect v4 and effect-smol implementation details",
+    },
+    "k1rothic-local": {
+      "path": "~/.local/share/k1rothic",
+      "description": "Contains k1rothic logs and data",
+    },
+  },
+  "mcp": {},
+  "tools": {
+    "github-pr-search": false,
+  },
+}

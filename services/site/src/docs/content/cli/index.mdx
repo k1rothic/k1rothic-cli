@@ -1,0 +1,105 @@
+---
+title: "CLI intro"
+description: "Start the K1rothic terminal interface, run prompts from scripts and CI, and manage the shared background service."
+---
+
+Run the CLI in a project to open the full-screen terminal interface:
+
+```bash
+k1rothic
+```
+
+Pass a directory to work in a different project:
+
+```bash
+k1rothic ~/code/my-project
+```
+
+Suggested terminals:
+
+- [Ghostty](https://ghostty.org)
+- [WezTerm](https://wezterm.org)
+- [Alacritty](https://alacritty.org)
+- [Kitty](https://sw.kovidgoyal.net/kitty/)
+
+Truecolor support gives themes their most accurate colors; terminals without it use an approximation of the available
+palette.
+
+## Automation
+
+Use `k1rothic run` to submit a prompt without opening the interactive interface. It is designed for scripts, CI jobs, and
+other workflows that need model output directly in the terminal.
+
+```bash
+k1rothic run "Explain this repository"
+```
+
+## Mini
+
+Use `k1rothic mini` to start K1rothic's minimal interactive interface instead of the full-screen TUI.
+
+```bash
+k1rothic mini
+```
+
+Run `k1rothic mini --help` to see its session, model, agent, prompt, and replay options.
+
+## Background service
+
+By default, K1rothic discovers or starts one shared background server for your user account. Every local K1rothic client
+connects to that server, which owns sessions, configuration, integrations, permissions, and tool execution.
+
+Use `--standalone` to run with a private server, or `--server` to connect to a specific server URL:
+
+```bash
+k1rothic --standalone
+k1rothic --server http://localhost:4096
+```
+
+To make private servers the default for CLI commands instead of starting the shared service, disable it:
+
+```bash
+k1rothic service set disabled true
+k1rothic
+```
+
+This stops the running background service. `--server` still connects to an explicitly selected server; `k1rothic service start`
+can still start the shared service explicitly. To return to automatic service use, run `k1rothic service unset disabled`.
+Pairing requires the shared service and is unavailable while it is disabled.
+
+See [Troubleshooting](/troubleshooting) for shared service diagnostics and the [API reference](/api) for server endpoints.
+
+## Paths
+
+Print a specific local path for use with other tools:
+
+```bash
+k1rothic debug paths db
+sqlite3 "$(k1rothic debug paths db)"
+```
+
+The optional selector accepts `db`, `home`, `data`, `config`, `cache`, `state`, `tmp`, `bin`, `log`, or `repos` and prints
+only the path and a newline. The database path respects the release channel and `K1ROTHIC_DB`; relative database overrides
+resolve under the data directory, and `:memory:` is printed as-is. This command does not start a server or open the database.
+
+Omit the selector to show all paths with labels:
+
+```bash
+k1rothic debug paths
+```
+
+## Uninstall
+
+Preview the files and installation that will be removed:
+
+```bash
+k1rothic uninstall --dry-run
+```
+
+Run `k1rothic uninstall` to confirm removal. K1rothic stops registered background services and persistent terminals before
+removing the global cache directory, which is shared by K1rothic versions and channels. Session data, configuration, and
+state are never removed.
+
+- `--force` (`-f`) skips confirmation; use it for noninteractive removal.
+- Package-manager installations use the detected package manager. Curl installations print the final command to remove
+  the executable manually.

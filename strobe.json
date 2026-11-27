@@ -1,0 +1,34 @@
+{
+  "build": { "command": "bun run build", "cwd": "packages/app", "output": "packages/app/dist" },
+  "serve": { "command": "bun e2e/utils/serve.ts --host 127.0.0.1 --port {port}", "cwd": "packages/app" },
+  "apps": {
+    "k1rothic": {
+      "exe": {
+        "windows": "%LOCALAPPDATA%/Programs/ai.k1rothic.desktop/K1rothic.exe",
+        "macos": "/Applications/K1rothic.app/Contents/MacOS/K1rothic"
+      },
+      "unset": ["K1ROTHIC_*", "OTEL_*", "SENTRY_*"],
+      "env": {
+        "K1ROTHIC_DB": "{home}/.local/share/k1rothic/opencode.db",
+        "K1ROTHIC_CONFIG_DIR": "{home}/.config/k1rothic",
+        "HTTP_PROXY": "http://127.0.0.1:9",
+        "HTTPS_PROXY": "http://127.0.0.1:9",
+        "NO_PROXY": "localhost,127.0.0.1,::1"
+      },
+      "dirs": [".local/share/k1rothic"],
+      "files": {
+        ".config/k1rothic/service.json": { "port": "{port}" },
+        "AppData/Local/@k1rothicdesktop-updater": "a file, not a folder: the updater cannot stage a download while strobe measures"
+      },
+      "guard": [{ "file": "~/.local/state/k1rothic/service.json", "pid": "pid", "url": "url" }],
+      "protocols": ["k1rothic"]
+    },
+    "k1rothic-beta": {
+      "extends": "k1rothic",
+      "exe": {
+        "windows": "%LOCALAPPDATA%/Programs/ai.k1rothic.desktop.beta/K1rothic Beta.exe",
+        "macos": "/Applications/K1rothic Beta.app/Contents/MacOS/K1rothic Beta"
+      }
+    }
+  }
+}

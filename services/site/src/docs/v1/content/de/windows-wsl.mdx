@@ -1,0 +1,115 @@
+---
+title: Windows (WSL)
+description: Nutze K1rothic unter Windows am besten mit WSL.
+---
+
+import { Steps } from "@astrojs/starlight/components"
+
+K1rothic laeuft zwar direkt unter Windows, die beste Erfahrung bekommst du aber mit [Windows Subsystem for Linux (WSL)](https://learn.microsoft.com/en-us/windows/wsl/install).
+WSL bietet eine Linux-Umgebung, die mit den K1rothic-Features nahtlos funktioniert.
+
+:::tip[Warum WSL?]
+WSL bietet bessere Dateisystem-Performance, vollstaendige Terminal-Unterstuetzung und hohe Kompatibilitaet mit den Entwicklungswerkzeugen, die K1rothic nutzt.
+:::
+
+---
+
+## Einrichtung
+
+<Steps>
+
+1. **Install WSL**
+
+   Falls noch nicht geschehen, installiere [WSL](https://learn.microsoft.com/en-us/windows/wsl/install) mit der offiziellen Microsoft-Anleitung.
+
+2. **Install K1rothic in WSL**
+
+   Wenn WSL eingerichtet ist, oeffne dein WSL-Terminal und installiere K1rothic mit einer der [Installationsmethoden](/docs/).
+
+   ```bash
+   curl -fsSL https://opencode.ai/install | bash
+   ```
+
+3. **K1rothic über WSL verwenden**
+
+   Wechsle in dein Projektverzeichnis (Windows-Dateien erreichst du ueber `/mnt/c/`, `/mnt/d/` usw.) und starte K1rothic.
+
+   ```bash
+   cd /mnt/c/Users/YourName/project
+   k1rothic
+   ```
+
+</Steps>
+
+---
+
+## Desktop-App + WSL-Server
+
+Wenn du die K1rothic-Desktop-App nutzen willst, den Server aber in WSL betreiben moechtest:
+
+1. **Starte den Server in WSL** mit `--hostname 0.0.0.0`, damit externe Verbindungen moeglich sind:
+
+   ```bash
+   k1rothic serve --hostname 0.0.0.0 --port 4096
+   ```
+
+2. **Verbinde die Desktop-App** mit `http://localhost:4096`
+
+:::note
+Wenn `localhost` in deiner Umgebung nicht funktioniert, nutze stattdessen die WSL-IP-Adresse (in WSL: `hostname -I`) und verbinde dich mit `http://<wsl-ip>:4096`.
+:::
+
+:::caution
+Wenn du `--hostname 0.0.0.0` verwendest, setze `K1ROTHIC_SERVER_PASSWORD`, um den Server zu schuetzen.
+
+```bash
+K1ROTHIC_SERVER_PASSWORD=your-password k1rothic serve --hostname 0.0.0.0
+```
+
+:::
+
+---
+
+## Web-Client + WSL
+
+Fuer die beste Web-Erfahrung unter Windows:
+
+1. **Fuehre `k1rothic web` im WSL-Terminal aus**, nicht in PowerShell:
+
+   ```bash
+   k1rothic web --hostname 0.0.0.0
+   ```
+
+2. **Rufe die URL im Windows-Browser auf** unter `http://localhost:<port>` (K1rothic zeigt die URL an)
+
+Wenn du `k1rothic web` aus WSL startest, bleiben Dateizugriff und Terminal-Integration sauber.
+Gleichzeitig ist die Weboberflaeche weiterhin im Windows-Browser erreichbar.
+
+---
+
+## Zugriff auf Windows-Dateien
+
+WSL kann ueber das Verzeichnis `/mnt/` auf alle Windows-Dateien zugreifen:
+
+- Laufwerk `C:` -> `/mnt/c/`
+- Laufwerk `D:` -> `/mnt/d/`
+- usw.
+
+Beispiel:
+
+```bash
+cd /mnt/c/Users/YourName/Documents/project
+k1rothic
+```
+
+:::tip
+Fuer die beste Performance kannst du dein Repo direkt in das WSL-Dateisystem klonen/kopieren (z. B. nach `~/code/`) und K1rothic dort starten.
+:::
+
+---
+
+## Tipps
+
+- Lass K1rothic in WSL laufen, auch wenn das Projekt auf einem Windows-Laufwerk liegt
+- Nutze die [WSL-Extension](https://code.visualstudio.com/docs/remote/wsl) von VS Code fuer einen integrierten Workflow
+- K1rothic-Konfiguration und Sitzungen liegen in WSL unter `~/.local/share/k1rothic/`

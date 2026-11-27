@@ -1,0 +1,102 @@
+---
+title: "Effect SDK"
+description: "Host K1rothic in an Effect program with @k1rothic/sdk/effect, the Effect-native embedded SDK."
+---
+
+`@k1rothic/sdk/effect` is the Effect-native embedded SDK. Operations return typed Effects and Streams, and closing
+the owning Scope releases the router, Location services, fibers, and plugin registrations.
+
+```sh
+bun add @k1rothic/sdk effect@4.0.1
+```
+
+## Create a host
+
+Create the host inside `Effect.scoped`, then use its generated API groups or the `sessions` alias.
+
+```ts
+import { AbsolutePath, Location, K1rothic } from "@k1rothic/sdk/effect"
+import { Effect } from "effect"
+
+const program = Effect.scoped(
+  Effect.gen(function* () {
+    const k1rothic = yield* K1rothic.create()
+    const session = yield* k1rothic.sessions.create({
+      location: Location.Ref.make({ directory: AbsolutePath.make("/workspace") }),
+    })
+    yield* k1rothic.sessions.prompt({
+      sessionID: session.id,
+      text: "Review the current changes",
+    })
+    return session
+  }),
+)
+
+const session = await Effect.runPromise(program)
+```
+
+The embedded host uses the same schema values, declared errors, request options, and Streams as
+`@k1rothic/client/effect`.
+
+```ts
+const info = yield* k1rothic.server.info()
+const sessions = yield* k1rothic.sessions.list()
+```
+
+## Stream events
+
+Streaming endpoints return Effect `Stream` values. Fork consumers in the host Scope when they should run in the
+background.
+
+```ts
+import { Effect, Stream } from "effect"
+
+yield* k1rothic.events.subscribe().pipe(
+  Stream.runForEach((event) => Effect.logInfo("K1rothic event", { type: event.type })),
+  Effect.forkScoped,
+)
+```
+
+## Customize
+
+Customize your K1rothic instance by registering Effect plugins. Use the embedded
+host to customize agents, models, tools, and other behavior:
+
+```ts
+import { Plugin } from "@k1rothic/plugin/effect"
+import { Effect } from "effect"
+
+const plugin = Plugin.define({
+  id: "customize-agent",
+  effect: (ctx) =>
+    Effect.gen(function* () {
+      const agent = ctx.agent
+      yield* agent.transform((agents) => {
+        agents.update("build", (agent) => {
+          agent.description = "Builds features and fixes bugs for our team"
+        })
+      })
+    }),
+})
+
+yield* k1rothic.plugin(plugin)
+```
+
+See the [full Effect plugins documentation](/build/plugins/effect) for plugin
+hooks, transforms, tools, and the complete plugin context.
+
+## Layer
+
+Use `K1rothic.layer()` when the embedded host should be an application service.
+
+```ts
+import { K1rothic } from "@k1rothic/sdk/effect"
+import { Effect } from "effect"
+
+const program = Effect.gen(function* () {
+  const k1rothic = yield* K1rothic.Service
+  return yield* k1rothic.server.info()
+})
+
+const health = await Effect.runPromise(program.pipe(Effect.provide(K1rothic.layer())))
+```

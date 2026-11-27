@@ -1,0 +1,63 @@
+---
+title: "Hermes"
+description: "Use Console and Go models from Hermes Agent."
+---
+
+[Hermes Agent](https://hermes-agent.nousresearch.com) includes K1rothic providers for pay-as-you-go and Go. It picks the
+right API for each paid or Go model. Free-tier chat models require K1rothic and return HTTP `403` from Hermes.
+
+<Callout>
+  The [Console CLI](/console/harnesses#console-cli) sets up Hermes with one command, including the workspace's policies,
+  MCP servers, skills and instructions. Run `npx @k1rothic/console setup hermes`. The steps below set it up by hand.
+</Callout>
+
+| Provider       | Plan          | Key variable           |
+| -------------- | ------------- | ---------------------- |
+| `k1rothic-zen` | Pay-as-you-go | `K1ROTHIC_ZEN_API_KEY` |
+| `k1rothic-go`  | Go            | `K1ROTHIC_GO_API_KEY`  |
+
+## Configure
+
+Run the model setup and select **K1rothic Zen** for pay-as-you-go or **K1rothic Go** for Go.
+
+```bash
+hermes model
+```
+
+Paste a [personal API key](/console/harnesses#get-an-api-key), then choose a model. Hermes saves the
+key to `~/.hermes/.env` and the selection to `~/.hermes/config.yaml`.
+
+```yaml title="~/.hermes/config.yaml"
+model:
+  provider: k1rothic-go
+  default: kimi-k3
+```
+
+<Callout>Go requires a session ID on every request. Hermes v0.21.6 and later send it automatically.</Callout>
+
+## Models
+
+Use model IDs from the [Console](/console/models#endpoints) or [Go](/console/go#endpoints) table without a prefix.
+Switch models in a session with `/model`, or pick one for a single run.
+
+```bash
+hermes chat --provider k1rothic-zen --model claude-sonnet-5-5
+```
+
+## Console MCP
+
+Add the [Console MCP](/console/harnesses#console-mcp) server with OAuth, then sign in from the browser.
+
+```bash
+hermes mcp add k1rothic-console --url https://opencode.ai/console/mcp --auth oauth
+hermes mcp login k1rothic-console
+```
+
+Or add it to `~/.hermes/config.yaml` and run `/reload-mcp` in a session.
+
+```yaml title="~/.hermes/config.yaml"
+mcp_servers:
+  k1rothic-console:
+    url: https://opencode.ai/console/mcp
+    auth: oauth
+```

@@ -1,0 +1,62 @@
+[package]
+name = "k1rothic-cli"
+description = "The k1rothic-native binary."
+version.workspace = true
+edition.workspace = true
+license.workspace = true
+publish.workspace = true
+
+[[bin]]
+name = "k1rothic-native"
+path = "src/main.rs"
+
+# Runs the prompt kit's parity scripts (parity/oracle/C.p-prompts.ts); not shipped.
+[[bin]]
+name = "k1rothic-prompt-demo"
+path = "src/prompt/demo.rs"
+test = false
+
+[lints]
+workspace = true
+
+[dependencies]
+base64.workspace = true
+futures-util.workspace = true
+indexmap.workspace = true
+log = { workspace = true, features = ["kv"] }
+regex.workspace = true
+reqwest.workspace = true
+serde.workspace = true
+serde_json.workspace = true
+tokio.workspace = true
+unicode-width.workspace = true
+url.workspace = true
+# The terminal size and raw reads of the prompt kit.
+opentui.workspace = true
+k1rothic-acp.workspace = true
+k1rothic-api.workspace = true
+k1rothic-latex.workspace = true
+k1rothic-local.workspace = true
+k1rothic-mermaid.workspace = true
+k1rothic-mini.workspace = true
+k1rothic-plugin.workspace = true
+k1rothic-service.workspace = true
+k1rothic-store.workspace = true
+k1rothic-tui.workspace = true
+k1rothic-ui.workspace = true
+k1rothic-util.workspace = true
+
+[target.'cfg(unix)'.dependencies]
+rustix = { workspace = true, features = ["termios", "event", "pty"] }
+libc.workspace = true
+
+[features]
+# TypeScript TUI plugins on the JS host: the pipe carrier, the JS host and its embedded `host.ts` and `compat.js`
+# (ts-feature). On by default; `K1ROTHIC_PLUGIN_JS=0` still turns the host off at run time.
+default = ["ts", "luau"]
+ts = ["k1rothic-tui/ts", "k1rothic-plugin/ts"]
+# Luau plugins, in process. On by default; `K1ROTHIC_PLUGIN_LUAU=0` turns them off at run time.
+luau = ["k1rothic-tui/luau"]
+
+[dev-dependencies]
+serde_json.workspace = true

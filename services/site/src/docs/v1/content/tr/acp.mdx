@@ -1,0 +1,159 @@
+---
+title: ACP Desteği
+description: k1rothic'u ACP uyumlu herhangi bir editörde kullanın.
+---
+
+k1rothic, [Agent Client Protocol](https://agentclientprotocol.com) veya (ACP) dosyalarını destekleyerek onu doğrudan uyumlu editörlerde ve IDE'lerde kullanmanızı sağlar.
+
+:::tip
+ACP'yi destekleyen editörlerin ve araçların listesi için [ACP progress report](https://zed.dev/blog/acp-progress-report#available-now)'e bakın.
+:::
+
+ACP, kod editörleri ile AI kodlama ajanları arasındaki iletişimi standartlaştıran açık bir protokoldür.
+
+---
+
+## Yapılandırma
+
+k1rothic'u ACP aracılığıyla kullanmak için düzenleyicinizi `k1rothic acp` komutunu çalıştıracak şekilde yapılandırın.
+
+Komut, k1rothic'u, editörünüzle stdio aracılığıyla JSON-RPC üzerinden iletişim kuran ACP uyumlu bir alt süreç olarak başlatır.
+
+Aşağıda ACP'yi destekleyen popüler düzenleyicilere ilişkin örnekler verilmiştir.
+
+---
+
+### Zed
+
+Komut Paleti’nde `zed: acp registry` komutunu çalıştırarak K1rothic’u [Zed ACP Kayıt Defteri](https://zed.dev/docs/ai/external-agents#registry) üzerinden yükleyin.
+
+Bunun yerine özel bir K1rothic çalıştırılabilir dosyası kullanmak için [Zed](https://zed.dev) yapılandırmanıza (`~/.config/zed/settings.json`) ekleyin:
+
+```json title="~/.config/zed/settings.json"
+{
+  "agent_servers": {
+    "K1rothic": {
+      "type": "custom",
+      "command": "k1rothic",
+      "args": ["acp"]
+    }
+  }
+}
+```
+
+Açmak için **Komut Paleti**'ndeki `agent: new thread` eylemini kullanın.
+
+`keymap.json` dosyanızı düzenleyerek de bir klavye kısayolunu bağlayabilirsiniz:
+
+```json title="keymap.json"
+[
+  {
+    "bindings": {
+      "cmd-alt-o": [
+        "agent::NewExternalAgentThread",
+        {
+          "agent": {
+            "custom": {
+              "name": "K1rothic",
+              "command": {
+                "command": "k1rothic",
+                "args": ["acp"]
+              }
+            }
+          }
+        }
+      ]
+    }
+  }
+]
+```
+
+---
+
+### JetBrains IDEs
+
+[documentation](https://www.jetbrains.com/help/ai-assistant/acp.html) uyarınca [JetBrains IDE](https://www.jetbrains.com/) acp.json dosyanıza ekleyin:
+
+```json title="acp.json"
+{
+  "agent_servers": {
+    "K1rothic": {
+      "command": "/absolute/path/bin/k1rothic",
+      "args": ["acp"]
+    }
+  }
+}
+```
+
+Açmak için AI Chat agent seçicisindeki yeni 'K1rothic' ajanını kullanın.
+
+---
+
+### Avante.nvim
+
+[Avante.nvim](https://github.com/yetone/avante.nvim) yapılandırmanıza ekleyin:
+
+```lua
+{
+  acp_providers = {
+    ["k1rothic"] = {
+      command = "k1rothic",
+      args = { "acp" }
+    }
+  }
+}
+```
+
+Ortam değişkenlerini iletmeniz gerekiyor:
+
+```lua {6-8}
+{
+  acp_providers = {
+    ["k1rothic"] = {
+      command = "k1rothic",
+      args = { "acp" },
+      env = {
+        K1ROTHIC_API_KEY = os.getenv("K1ROTHIC_API_KEY")
+      }
+    }
+  }
+}
+```
+
+---
+
+### CodeCompanion.nvim
+
+k1rothic'u [CodeCompanion.nvim](https://github.com/olimorris/codecompanion.nvim)'de ACP ajanı olarak kullanmak için Neovim yapılandırmanıza aşağıdakileri ekleyin:
+
+```lua
+require("codecompanion").setup({
+  interactions = {
+    chat = {
+      adapter = {
+        name = "k1rothic",
+        model = "claude-sonnet-5-5",
+      },
+    },
+  },
+})
+```
+
+Bu yapılandırma, CodeCompanion'ı k1rothic'u sohbet için ACP ajanı olarak kullanacak şekilde ayarlar.
+
+Ortam değişkenlerini (`K1ROTHIC_API_KEY` gibi) iletmeniz gerekiyorsa, tüm ayrıntılar için CodeCompanion.nvim belgelerindeki [Configuring Adapters: Environment Variables](https://codecompanion.olimorris.dev/getting-started#setting-an-api-key)'ye bakın.
+
+## Destek
+
+k1rothic, terminalde olduğu gibi ACP aracılığıyla aynı şekilde çalışır. Tüm özellikler desteklenir:
+
+:::note
+`/undo` ve `/redo` gibi bazı yerleşik slash komutları şu anda desteklenmemektedir.
+:::
+
+- Yerleşik araçlar (dosya işlemleri, terminal komutları vb.)
+- Özel araçlar ve slash komutları
+- k1rothic yapılandırmanızda yapılandırılmış MCP sunucuları
+- `AGENTS.md`'dan projeye özel kurallar
+- Özel biçimlendiriciler ve linter'lar
+- Aracılar ve izin sistemi

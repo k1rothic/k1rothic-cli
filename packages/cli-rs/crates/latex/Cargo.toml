@@ -1,0 +1,23 @@
+[package]
+name = "k1rothic-latex"
+description = "Terminal renderer for fenced and inline LaTeX."
+version.workspace = true
+edition.workspace = true
+license.workspace = true
+publish.workspace = true
+
+[lints]
+workspace = true
+
+# The plugin depends on the plugin API alone; the host turns what it returns into widgets.
+[dependencies]
+k1rothic-plugin-abi.workspace = true
+unicode-segmentation = "1"
+unicode-width.workspace = true
+
+[dev-dependencies]
+k1rothic-plugin.workspace = true
+k1rothic-ui.workspace = true
+opentui.workspace = true
+k1rothic-parity.workspace = true
+serde_json.workspace = true

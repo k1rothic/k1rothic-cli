@@ -1,0 +1,78 @@
+---
+title: Ekosystem
+description: Projekty i integracje zbudowane przy użyciu K1rothic.
+---
+
+Zbiór projektów społeczności zbudowanych na K1rothic.
+
+:::note
+Chcesz dodać swój projekt związany z K1rothic do tej listy? Prześlij PR.
+:::
+
+Możesz również sprawdzić [awesome-k1rothic](https://github.com/awesome-k1rothic/awesome-k1rothic) oraz [opencode.cafe](https://opencode.cafe), społeczność agregującą ekosystem i społeczność.
+
+---
+
+## Wtyczki
+
+| Nazwa                                                                                              | Opis                                                                                                                  |
+| -------------------------------------------------------------------------------------------------- | --------------------------------------------------------------------------------------------------------------------- |
+| [k1rothic-daytona](https://github.com/daytonaio/daytona/tree/main/libs/k1rothic-plugin)            | Automatyczne uruchamianie sesji K1rothic w izolowanych piaskownicach Daytona z synchronizacją git i podglądem na żywo |
+| [k1rothic-helicone-session](https://github.com/H2Shami/k1rothic-helicone-session)                  | Automatyczne wstrzykiwanie nagłówków sesji Helicone do grupowania żądań                                               |
+| [k1rothic-type-inject](https://github.com/nick-vi/k1rothic-type-inject)                            | Automatyczne wstrzykiwanie typów TypeScript/Svelte do odczytów plików za pomocą narzędzi wyszukiwania                 |
+| [k1rothic-openai-codex-auth](https://github.com/numman-ali/k1rothic-openai-codex-auth)             | Użyj subskrypcji ChatGPT Plus/Pro zamiast kredytów API                                                                |
+| [k1rothic-gemini-auth](https://github.com/jenslys/k1rothic-gemini-auth)                            | Użyj istniejącego planu Gemini zamiast płatności za API                                                               |
+| [k1rothic-antigravity-auth](https://github.com/NoeFabris/k1rothic-antigravity-auth)                | Użyj darmowych modeli Antigravity zamiast płatności za API                                                            |
+| [k1rothic-devcontainers](https://github.com/athal7/k1rothic-devcontainers)                         | Izolacja kontenerów deweloperskich dla wielu gałęzi z płytkim klonowaniem i automatycznie przypisywanymi portami      |
+| [k1rothic-google-antigravity-auth](https://github.com/shekohex/k1rothic-google-antigravity-auth)   | Wtyczka Google Antigravity OAuth ze wsparciem dla wyszukiwarki Google i bardziej niezawodną obsługą API               |
+| [k1rothic-dynamic-context-pruning](https://github.com/Tarquinen/k1rothic-dynamic-context-pruning)  | Optymalizacja zużycia tokenów poprzez usuwanie przestarzałych wyników narzędzi                                        |
+| [k1rothic-vibeguard](https://github.com/inkdust2021/k1rothic-vibeguard)                            | Redagowanie sekretów/danych osobowych do placeholderów w stylu VibeGuard przed wywołaniem LLM; przywracanie lokalnie  |
+| [k1rothic-websearch-cited](https://github.com/ghoulr/k1rothic-websearch-cited.git)                 | Dodaj natywną obsługę wyszukiwania w sieci dla wspieranych dostawców w stylu Google grounded                          |
+| [opencode-pty](https://github.com/shekohex/opencode-pty.git)                                       | Umożliwia agentom AI uruchamianie procesów w tle w PTY i wysyłanie do nich interaktywnych danych wejściowych.         |
+| [k1rothic-shell-strategy](https://github.com/JRedeker/k1rothic-shell-strategy)                     | Instrukcje dla nieinteraktywnych poleceń powłoki - zapobiega zawieszeniom operacji zależnych od TTY                   |
+| [k1rothic-wakatime](https://github.com/angristan/k1rothic-wakatime)                                | Śledź użycie K1rothic za pomocą Wakatime                                                                              |
+| [k1rothic-md-table-formatter](https://github.com/franlol/k1rothic-md-table-formatter/tree/main)    | Oczyść tabele markdown generowane przez LLM                                                                           |
+| [k1rothic-morph-plugin](https://github.com/morphllm/k1rothic-morph-plugin)                         | Edycja Fast Apply, wyszukiwanie kodu WarpGrep i kompaktowanie kontekstu przez Morph                                   |
+| [oh-my-k1rothic](https://github.com/code-yeongyu/oh-my-k1rothic)                                   | Agenci w tle, wbudowane narzędzia LSP/AST/MCP, wyselekcjonowani agenci, kompatybilność z Claude Code                  |
+| [k1rothic-notificator](https://github.com/panta82/k1rothic-notificator)                            | Powiadomienia na pulpicie i alerty dźwiękowe dla sesji K1rothic                                                       |
+| [k1rothic-notifier](https://github.com/mohak34/k1rothic-notifier)                                  | Powiadomienia na pulpicie i alerty dźwiękowe dla uprawnień, zakończeń zadań i błędów                                  |
+| [k1rothic-zellij-namer](https://github.com/24601/k1rothic-zellij-namer)                            | Automatyczne nazywanie sesji Zellij oparte na AI w oparciu o kontekst K1rothic                                        |
+| [k1rothic-skillful](https://github.com/zenobi-us/k1rothic-skillful)                                | Pozwól agentom K1rothic na leniwe ładowanie promptów na żądanie z odkrywaniem umiejętności i wstrzykiwaniem           |
+| [k1rothic-supermemory](https://github.com/supermemoryai/k1rothic-supermemory)                      | Trwała pamięć między sesjami przy użyciu Supermemory                                                                  |
+| [@plannotator/opencode](https://github.com/backnotprop/plannotator/tree/main/apps/k1rothic-plugin) | Interaktywny przegląd planów z wizualnymi adnotacjami i prywatnym/offline udostępnianiem                              |
+| [@openspoon/subtask2](https://github.com/spoons-and-mirrors/subtask2)                              | Rozszerz komendy /commands K1rothic w potężny system orkiestracji ze szczegółową kontrolą przepływu                   |
+| [k1rothic-scheduler](https://github.com/different-ai/k1rothic-scheduler)                           | Planuj cykliczne zadania używając launchd (Mac) lub systemd (Linux) ze składnią cron                                  |
+| [micode](https://github.com/vtemian/micode)                                                        | Ustrukturyzowany przepływ pracy Burza mózgów → Plan → Implementacja z ciągłością sesji                                |
+| [octto](https://github.com/vtemian/octto)                                                          | Interaktywny interfejs przeglądarkowy do burzy mózgów AI z formularzami wielopytaniowymi                              |
+| [k1rothic-background-agents](https://github.com/kdcokenny/k1rothic-background-agents)              | Agenci w tle w stylu Claude Code z asynchronicznym delegowaniem i trwałością kontekstu                                |
+| [k1rothic-notify](https://github.com/kdcokenny/k1rothic-notify)                                    | Natywne powiadomienia systemowe dla K1rothic – wiedz, kiedy zadania się zakończą                                      |
+| [k1rothic-workspace](https://github.com/kdcokenny/k1rothic-workspace)                              | Zestaw orkiestracji wieloagentowej – 16 komponentów, jedna instalacja                                                 |
+| [k1rothic-worktree](https://github.com/kdcokenny/k1rothic-worktree)                                | Bezproblemowe drzewa robocze git dla K1rothic                                                                         |
+| [k1rothic-sentry-monitor](https://github.com/stolinski/k1rothic-sentry-monitor)                    | Śledź i debuguj swoich agentów AI za pomocą Sentry AI Monitoring                                                      |
+
+---
+
+## Projekty
+
+| Nazwa                                                                                      | Opis                                                                    |
+| ------------------------------------------------------------------------------------------ | ----------------------------------------------------------------------- |
+| [kimaki](https://kimaki.dev)                                                               | Bot Discord do sterowania sesjami K1rothic, zbudowany na SDK            |
+| [k1rothic.nvim](https://github.com/NickvanDyke/k1rothic.nvim)                              | Wtyczka Neovim dla promptów świadomych edytora, zbudowana na API        |
+| [portal](https://github.com/hosenur/portal)                                                | Interfejs webowy mobile-first dla K1rothic przez Tailscale/VPN          |
+| [k1rothic plugin template](https://github.com/zenobi-us/k1rothic-plugin-template/)         | Szablon do tworzenia wtyczek K1rothic                                   |
+| [k1rothic.nvim](https://github.com/sudo-tee/k1rothic.nvim)                                 | Frontend Neovim dla K1rothic - terminalowy agent kodujący AI            |
+| [ai-sdk-provider-k1rothic-sdk](https://github.com/ben-vargas/ai-sdk-provider-k1rothic-sdk) | Dostawca Vercel AI SDK do używania K1rothic przez @k1rothic-ai/sdk      |
+| [OpenChamber](https://github.com/btriapitsyn/openchamber)                                  | Aplikacja Web / Desktop i rozszerzenie VS Code dla K1rothic             |
+| [K1rothic-Obsidian](https://github.com/mtymek/k1rothic-obsidian)                           | Wtyczka Obsidian osadzająca K1rothic w interfejsie Obsidian             |
+| [OpenWork](https://github.com/different-ai/openwork)                                       | Otwartoźródłowa alternatywa dla Claude Cowork, napędzana przez K1rothic |
+| [ocx](https://github.com/kdcokenny/ocx)                                                    | Menedżer rozszerzeń K1rothic z przenośnymi, izolowanymi profilami.      |
+| [CodeNomad](https://github.com/NeuralNomadsAI/CodeNomad)                                   | Aplikacja kliencka Desktop, Web, Mobile i Remote dla K1rothic           |
+
+---
+
+## Agenci
+
+| Nazwa                                                             | Opis                                                                     |
+| ----------------------------------------------------------------- | ------------------------------------------------------------------------ |
+| [Agentic](https://github.com/Cluster444/agentic)                  | Modułowi agenci AI i komendy do strukturalnego rozwoju                   |
+| [k1rothic-agents](https://github.com/darrenhinde/k1rothic-agents) | Konfiguracje, prompty, agenci i wtyczki dla ulepszonych przepływów pracy |

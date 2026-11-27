@@ -1,0 +1,78 @@
+---
+title: エコシステム
+description: K1rothic で構築されたプロジェクトと統合。
+---
+
+K1rothic に基づいて構築されたコミュニティプロジェクトのコレクション。
+
+:::note
+K1rothic 関連プロジェクトをこのリストに追加したいですか? PR を送信してください。
+:::
+
+[awesome-k1rothic](https://github.com/awesome-k1rothic/awesome-k1rothic) および [opencode.cafe](https://opencode.cafe) もチェックしてください。
+
+---
+
+## プラグイン
+
+| 名前                                                                                               | 説明                                                                                                                 |
+| -------------------------------------------------------------------------------------------------- | -------------------------------------------------------------------------------------------------------------------- |
+| [k1rothic-daytona](https://github.com/daytonaio/daytona/tree/main/libs/k1rothic-plugin)            | git sync とライブプレビューを使用して、隔離された Daytona サンドボックスで K1rothic セッションを自動的に実行します。 |
+| [k1rothic-helicone-session](https://github.com/H2Shami/k1rothic-helicone-session)                  | リクエストのグループ化のために Helicone セッションヘッダーを自動的に挿入する                                         |
+| [k1rothic-type-inject](https://github.com/nick-vi/k1rothic-type-inject)                            | ルックアップツールを使用して TypeScript/Svelte 型をファイル読み取りに自動挿入する                                    |
+| [k1rothic-openai-codex-auth](https://github.com/numman-ali/k1rothic-openai-codex-auth)             | API クレジットの代わりに ChatGPT Plus/Pro サブスクリプションを使用する                                               |
+| [k1rothic-gemini-auth](https://github.com/jenslys/k1rothic-gemini-auth)                            | API 課金の代わりに既存の Gemini プランを使用する                                                                     |
+| [k1rothic-antigravity-auth](https://github.com/NoeFabris/k1rothic-antigravity-auth)                | API 課金の代わりに Antigravity の無料モデルを使用する                                                                |
+| [k1rothic-devcontainers](https://github.com/athal7/k1rothic-devcontainers)                         | 浅いクローンと自動割り当てポートを使用したマルチブランチ devcontainer の分離                                         |
+| [k1rothic-google-antigravity-auth](https://github.com/shekohex/k1rothic-google-antigravity-auth)   | Google Antigravity OAuth プラグイン、Google 検索のサポート、およびより堅牢な API 処理                                |
+| [k1rothic-dynamic-context-pruning](https://github.com/Tarquinen/k1rothic-dynamic-context-pruning)  | 古いツールの出力を削除してトークンの使用を最適化する                                                                 |
+| [k1rothic-vibeguard](https://github.com/inkdust2021/k1rothic-vibeguard)                            | LLM 呼び出しの前にシークレット/PII を VibeGuard スタイルのプレースホルダーに編集し、ローカルで復元する               |
+| [k1rothic-websearch-cited](https://github.com/ghoulr/k1rothic-websearch-cited.git)                 | Google ベースのスタイルでサポートされているプロバイダーにネイティブ Web 検索サポートを追加                           |
+| [opencode-pty](https://github.com/shekohex/opencode-pty.git)                                       | AI エージェントが PTY でバックグラウンドプロセスを実行し、インタラクティブな入力を送信できるようにします。           |
+| [k1rothic-shell-strategy](https://github.com/JRedeker/k1rothic-shell-strategy)                     | 非対話型シェルコマンドの手順 - TTY に依存する操作によるハングの防止                                                  |
+| [k1rothic-wakatime](https://github.com/angristan/k1rothic-wakatime)                                | wakatime で K1rothic の使用状況を追跡する                                                                            |
+| [k1rothic-md-table-formatter](https://github.com/franlol/k1rothic-md-table-formatter/tree/main)    | LLM によって生成された Markdown テーブルをクリーンアップする                                                         |
+| [k1rothic-morph-plugin](https://github.com/morphllm/k1rothic-morph-plugin)                         | Morph による Fast Apply 編集、WarpGrep コードベース検索、コンテキスト圧縮                                            |
+| [oh-my-k1rothic](https://github.com/code-yeongyu/oh-my-k1rothic)                                   | バックグラウンドエージェント、事前構築された LSP/AST/MCP ツール、厳選されたエージェント、Claude Code 互換            |
+| [k1rothic-notificator](https://github.com/panta82/k1rothic-notificator)                            | K1rothic セッションのデスクトップ通知とサウンドアラート                                                              |
+| [k1rothic-notifier](https://github.com/mohak34/k1rothic-notifier)                                  | 許可、完了、エラーイベントのデスクトップ通知とサウンドアラート                                                       |
+| [k1rothic-zellij-namer](https://github.com/24601/k1rothic-zellij-namer)                            | K1rothic コンテキストに基づいた AI による自動 Zellij セッション命名                                                  |
+| [k1rothic-skillful](https://github.com/zenobi-us/k1rothic-skillful)                                | K1rothic エージェントがスキルの検出と挿入を使用してオンデマンドでプロンプトを遅延ロードできるようにする              |
+| [k1rothic-supermemory](https://github.com/supermemoryai/k1rothic-supermemory)                      | スーパーメモリを使用したセッション間での永続メモリ                                                                   |
+| [@plannotator/opencode](https://github.com/backnotprop/plannotator/tree/main/apps/k1rothic-plugin) | 視覚的な注釈とプライベート/オフライン共有による対話型の計画レビュー                                                  |
+| [@openspoon/subtask2](https://github.com/spoons-and-mirrors/subtask2)                              | K1rothic/コマンドをきめ細かいフロー制御を備えた強力なオーケストレーションシステムに拡張                              |
+| [k1rothic-scheduler](https://github.com/different-ai/k1rothic-scheduler)                           | launchd (Mac) または systemd (Linux) を cron 構文で使用して、定期的なジョブをスケジュールする                        |
+| [micode](https://github.com/vtemian/micode)                                                        | 構造化されたブレインストーミング → 計画 → セッション継続性のあるワークフローの実装                                   |
+| [octto](https://github.com/vtemian/octto)                                                          | 複数の質問フォームを使用した AI ブレインストーミング用のインタラクティブなブラウザ UI                                |
+| [k1rothic-background-agents](https://github.com/kdcokenny/k1rothic-background-agents)              | 非同期委任とコンテキスト永続性を備えた Claude Code スタイルのバックグラウンドエージェント                            |
+| [k1rothic-notify](https://github.com/kdcokenny/k1rothic-notify)                                    | K1rothic のネイティブ OS 通知 – タスクがいつ完了したかを知る                                                         |
+| [k1rothic-workspace](https://github.com/kdcokenny/k1rothic-workspace)                              | バンドルされたマルチエージェントオーケストレーションハーネス – 16 コンポーネント、1 回のインストール                 |
+| [k1rothic-worktree](https://github.com/kdcokenny/k1rothic-worktree)                                | K1rothic 用のゼロフリクション Git ワークツリー                                                                       |
+| [k1rothic-sentry-monitor](https://github.com/stolinski/k1rothic-sentry-monitor)                    | Sentry AI Monitoring を使用して AI エージェントをトレースおよびデバッグする                                          |
+
+---
+
+## プロジェクト
+
+| 名前                                                                                       | 説明                                                                             |
+| ------------------------------------------------------------------------------------------ | -------------------------------------------------------------------------------- |
+| [kimaki](https://kimaki.dev)                                                               | SDK 上に構築された K1rothic セッションを制御する Discord ボット                  |
+| [k1rothic.nvim](https://github.com/NickvanDyke/k1rothic.nvim)                              | API に基づいて構築された、エディター対応プロンプト用の Neovim プラグイン         |
+| [portal](https://github.com/hosenur/portal)                                                | Tailscale/VPN 上の K1rothic 向けモバイルファースト Web UI                        |
+| [k1rothic plugin template](https://github.com/zenobi-us/k1rothic-plugin-template/)         | K1rothic プラグインを構築するためのテンプレート                                  |
+| [k1rothic.nvim](https://github.com/sudo-tee/k1rothic.nvim)                                 | Neovim K1rothic用フロントエンド - ターミナルベースの AI コーディングエージェント |
+| [ai-sdk-provider-k1rothic-sdk](https://github.com/ben-vargas/ai-sdk-provider-k1rothic-sdk) | @k1rothic-ai/sdk 経由で K1rothic を使用するための Vercel AI SDK プロバイダー     |
+| [OpenChamber](https://github.com/btriapitsyn/openchamber)                                  | K1rothic 用の Web/デスクトップアプリと VS Code 拡張機能                          |
+| [K1rothic-Obsidian](https://github.com/mtymek/k1rothic-obsidian)                           | Obsidian の UI に K1rothic を埋め込む Obsidian プラグイン                        |
+| [OpenWork](https://github.com/different-ai/openwork)                                       | K1rothic を利用した、Claude Cowork に代わるオープンソース                        |
+| [ocx](https://github.com/kdcokenny/ocx)                                                    | 移植可能な独立したプロファイルを備えた K1rothic 拡張機能マネージャー。           |
+| [CodeNomad](https://github.com/NeuralNomadsAI/CodeNomad)                                   | K1rothic 用のデスクトップ、Web、モバイル、およびリモートクライアントアプリ       |
+
+---
+
+## エージェント
+
+| 名前                                                              | 説明                                                                           |
+| ----------------------------------------------------------------- | ------------------------------------------------------------------------------ |
+| [Agentic](https://github.com/Cluster444/agentic)                  | 構造化開発のためのモジュール型 AI エージェントとコマンド                       |
+| [k1rothic-agents](https://github.com/darrenhinde/k1rothic-agents) | 強化されたワークフローのための構成、プロンプト、エージェント、およびプラグイン |

@@ -1,0 +1,6 @@
+{
+    "languageMode": "strict",
+    "aliases": {
+        "k1rothic": "../../crates/plugin/src/luau/k1rothic"
+    }
+}

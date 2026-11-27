@@ -1,0 +1,323 @@
+---
+title: GitHub
+description: Bruk k1rothic i GitHub-problemer og pull-forespørsler.
+---
+
+K1rothic integreres med GitHub-arbeidsflyten din. Nevn `/k1rothic` eller `/oc` i kommentaren din, og K1rothic vil utføre oppgaver i din GitHub Actions-løper.
+
+---
+
+## Funksjoner
+
+- **Triage saker**: Be K1rothic se på en sak og forklare den for deg.
+- **Fiks og implementer**: Be K1rothic om å fikse en sak eller implementere en funksjon. Den vil jobbe i en ny gren og sende inn en PR med alle endringene.
+- **Sikkert**: K1rothic kjører i GitHub-runners.
+
+---
+
+## Installasjon
+
+Kjør følgende kommando i et prosjekt som er et GitHub-repo:
+
+```bash
+k1rothic github install
+```
+
+Dette vil lede deg gjennom å installere GitHub-appen, lage arbeidsflyten og sette opp secrets (hemmeligheter).
+
+---
+
+### Manuelt oppsett
+
+Eller du kan sette den opp manuelt.
+
+1. **Installer GitHub-appen**
+
+   Gå over til [**github.com/apps/k1rothic-agent**](https://github.com/apps/k1rothic-agent). Sørg for at den er installert på mållageret.
+
+2. **Legg til arbeidsflyten**
+
+   Legg til følgende arbeidsflytfil til `.github/workflows/k1rothic.yml` i repoen. Sørg for å sette riktig `model` og nødvendige API-nøkler i `env`.
+
+   ```yml title=".github/workflows/k1rothic.yml" {24,26}
+   name: k1rothic
+
+   on:
+     issue_comment:
+       types: [created]
+     pull_request_review_comment:
+       types: [created]
+
+   jobs:
+     k1rothic:
+       if: |
+         contains(github.event.comment.body, '/oc') ||
+         contains(github.event.comment.body, '/k1rothic')
+       runs-on: ubuntu-latest
+       permissions:
+         id-token: write
+       steps:
+         - name: Checkout repository
+           uses: actions/checkout@v6
+           with:
+             fetch-depth: 1
+             persist-credentials: false
+
+         - name: Run K1rothic
+           uses: anomalyco/k1rothic/github@latest
+           env:
+             ANTHROPIC_API_KEY: ${{ secrets.ANTHROPIC_API_KEY }}
+           with:
+             model: anthropic/claude-sonnet-5-5
+             # github_token: xxxx
+   ```
+
+3. **Lagre API-nøklene i hemmeligheter**
+
+   Utvid **Hemmeligheter og variabler** til venstre i **innstillingene** for organisasjonen eller prosjektet og velg **Actions**. Og legg til de nødvendige API-nøklene.
+
+---
+
+## Konfigurasjon
+
+- `model`: Modellen som skal brukes med K1rothic. Tar formatet `provider/model`. Dette er **obligatorisk**.
+- `agent`: Agenten som skal brukes. Må være en primær agent. Faller tilbake til `default_agent` fra config eller `"build"` hvis ikke funnet.
+- `prompt`: Valgfri egendefinert melding for å overstyre standard oppførsel. Bruk dette til å tilpasse hvordan K1rothic behandler forespørsler.
+- `token`: Valgfritt GitHub-tilgangstoken for å utføre operasjoner som å lage kommentarer, foreta endringer og åpne pull-forespørsler. Som standard bruker K1rothic installasjonstilgangstokenet fra K1rothic GitHub-appen, så commits, kommentarer og pull-forespørsler ser ut til å komme fra appen.
+
+  Alternativt kan du bruke GitHub Action-løperens [innebygde `GITHUB_TOKEN`](https://docs.github.com/en/actions/tutorials/authenticate-with-github_token) uten å installere K1rothic GitHub-appen. Bare sørg for å gi de nødvendige tillatelsene i arbeidsflyten din:
+
+  ```yaml
+  permissions:
+    id-token: write
+    contents: write
+    pull-requests: write
+    issues: write
+  ```
+
+  Du kan også bruke en [personlig tilgangstoken](https://docs.github.com/en/authentication/keeping-your-account-and-data-secure/managing-your-personal-access-tokens)(PAT) hvis foretrukket.
+
+---
+
+## Støttede hendelser
+
+K1rothic kan utløses av følgende GitHub-hendelser:
+
+| Hendelsestype                 | Utløst av                               | Detaljer                                                                                                                |
+| ----------------------------- | --------------------------------------- | ----------------------------------------------------------------------------------------------------------------------- |
+| `issue_comment`               | Kommentar på sak eller PR               | Nevn `/k1rothic` eller `/oc` i kommentaren din. K1rothic leser kontekst og kan opprette grener, åpne PR-er eller svare. |
+| `pull_request_review_comment` | Kommenter spesifikke kodelinjer i en PR | Nevn `/k1rothic` eller `/oc` mens du ser gjennom koden. K1rothic mottar filbane, linjenummer og diff-kontekst.          |
+| `issues`                      | Sak åpnet eller redigert                | Utløs K1rothic automatisk når saker opprettes eller endres. Krever `prompt` inngang.                                    |
+| `pull_request`                | PR åpnet eller oppdatert                | Utløs K1rothic automatisk når PR-er åpnes, synkroniseres eller gjenåpnes. Nyttig for automatiserte anmeldelser.         |
+| `schedule`                    | Cron-basert tidsplan                    | Kjør K1rothic etter en tidsplan. Krever `prompt` inngang. Utdata går til logger og PR (ingen sak å kommentere).         |
+| `workflow_dispatch`           | Manuell utløser fra GitHub UI           | Utløs K1rothic på forespørsel via fanen Handlinger. Krever `prompt` inngang. Utdata går til logger og PR-er.            |
+
+### Eksempel på tidsplan
+
+Kjør K1rothic på en tidsplan for å utføre automatiserte oppgaver:
+
+```yaml title=".github/workflows/k1rothic-scheduled.yml"
+name: Scheduled K1rothic Task
+
+on:
+  schedule:
+    - cron: "0 9 * * 1" # Every Monday at 9am UTC
+
+jobs:
+  k1rothic:
+    runs-on: ubuntu-latest
+    permissions:
+      id-token: write
+      contents: write
+      pull-requests: write
+      issues: write
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v6
+        with:
+          persist-credentials: false
+
+      - name: Run K1rothic
+        uses: anomalyco/k1rothic/github@latest
+        env:
+          ANTHROPIC_API_KEY: ${{ secrets.ANTHROPIC_API_KEY }}
+        with:
+          model: anthropic/claude-sonnet-5-5
+          prompt: |
+            Review the codebase for any TODO comments and create a summary.
+            If you find issues worth addressing, open an issue to track them.
+```
+
+For planlagte arrangementer er `prompt`-inngangen **påkrevd** siden det ikke er noen kommentarer å trekke ut instruksjoner fra. Planlagte workflows kjører uten brukerkontekst for tillatelsessjekking, så arbeidsflyten må gi `contents: write` og `pull-requests: write` hvis du forventer at K1rothic oppretter grener eller PR-er.
+
+---
+
+### Eksempel på Pull Request
+
+Gjennomgå PR-er automatisk når de åpnes eller oppdateres:
+
+```yaml title=".github/workflows/k1rothic-review.yml"
+name: k1rothic-review
+
+on:
+  pull_request:
+    types: [opened, synchronize, reopened, ready_for_review]
+
+jobs:
+  review:
+    runs-on: ubuntu-latest
+    permissions:
+      id-token: write
+      contents: read
+      pull-requests: read
+      issues: read
+    steps:
+      - uses: actions/checkout@v6
+        with:
+          persist-credentials: false
+      - uses: anomalyco/k1rothic/github@latest
+        env:
+          ANTHROPIC_API_KEY: ${{ secrets.ANTHROPIC_API_KEY }}
+          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        with:
+          model: anthropic/claude-sonnet-5-5
+          use_github_token: true
+          prompt: |
+            Review this pull request:
+            - Check for code quality issues
+            - Look for potential bugs
+            - Suggest improvements
+```
+
+For `pull_request`-hendelser, hvis ingen `prompt` er oppgitt, går K1rothic som standard gjennom PR-en.
+
+---
+
+### Eksempel på triage av saker
+
+Automatisk triage av nye saker. Dette eksemplet filtrerer til kontoer eldre enn 30 dager for å redusere spam:
+
+```yaml title=".github/workflows/k1rothic-triage.yml"
+name: Issue Triage
+
+on:
+  issues:
+    types: [opened]
+
+jobs:
+  triage:
+    runs-on: ubuntu-latest
+    permissions:
+      id-token: write
+      contents: write
+      pull-requests: write
+      issues: write
+    steps:
+      - name: Check account age
+        id: check
+        uses: actions/github-script@v7
+        with:
+          script: |
+            const user = await github.rest.users.getByUsername({
+              username: context.payload.issue.user.login
+            });
+            const created = new Date(user.data.created_at);
+            const days = (Date.now() - created) / (1000 * 60 * 60 * 24);
+            return days >= 30;
+          result-encoding: string
+
+      - uses: actions/checkout@v6
+        if: steps.check.outputs.result == 'true'
+        with:
+          persist-credentials: false
+
+      - uses: anomalyco/k1rothic/github@latest
+        if: steps.check.outputs.result == 'true'
+        env:
+          ANTHROPIC_API_KEY: ${{ secrets.ANTHROPIC_API_KEY }}
+        with:
+          model: anthropic/claude-sonnet-5-5
+          prompt: |
+            Review this issue. If there's a clear fix or relevant docs:
+            - Provide documentation links
+            - Add error handling guidance for code examples
+            Otherwise, do not comment.
+```
+
+For `issues`-hendelser er `prompt`-inngangen **påkrevd** siden det ikke er noen kommentarer å trekke ut instruksjoner fra.
+
+---
+
+## Egendefinerte prompter
+
+Overstyr standardprompten for å tilpasse oppførselen til K1rothic for arbeidsflyten din.
+
+```yaml title=".github/workflows/k1rothic.yml"
+- uses: anomalyco/k1rothic/github@latest
+  with:
+    model: anthropic/claude-sonnet-5-5
+    prompt: |
+      Review this pull request:
+      - Check for code quality issues
+      - Look for potential bugs
+      - Suggest improvements
+```
+
+Dette er nyttig for å håndheve spesifikke vurderingskriterier, kodestandarder eller fokusområder som er relevante for prosjektet ditt.
+
+---
+
+## Eksempler
+
+Her er noen eksempler på hvordan du kan bruke K1rothic i GitHub.
+
+:::tip
+Du kan konfigurere til å bruke en annen triggerfrase enn `@k1rothic`.
+:::
+
+- **Forklar en sak (issue)**
+
+  Legg til denne kommentaren i en GitHub-sak.
+
+  ```
+  /k1rothic explain this issue
+  ```
+
+  K1rothic vil lese hele tråden, inkludert alle kommentarer, og svare med en tydelig forklaring.
+
+- **Fiks en sak**
+
+  I en GitHub-sak, si:
+
+  ```
+  /k1rothic fix this
+  ```
+
+  Og K1rothic vil opprette en ny gren, implementere endringene og åpne en PR med endringene.
+
+- **Se gjennom PR-er og gjør endringer**
+
+  Legg igjen følgende kommentar på en GitHub PR.
+
+  ```
+  Delete the attachment from S3 when the note is removed /oc
+  ```
+
+  K1rothic vil implementere den forespurte endringen og committe den til samme PR.
+
+- **Review av spesifikke kodelinjer**
+
+  Legg igjen en kommentar direkte på kodelinjer i PRs "Filer"-fane. K1rothic oppdager automatisk filen, linjenumrene og diff-konteksten for å gi presise svar.
+
+  ```
+  [Comment on specific lines in Files tab]
+  /oc add error handling here
+  ```
+
+  Når du kommenterer spesifikke linjer, mottar K1rothic:
+  - Den nøyaktige filen blir gjennomgått
+  - De spesifikke kodelinjene
+  - Den omkringliggende diff-konteksten
+  - Linjenummerinformasjon
+
+  Dette gir mulighet for mer målrettede forespørsler uten å måtte spesifisere filstier eller linjenumre manuelt.
