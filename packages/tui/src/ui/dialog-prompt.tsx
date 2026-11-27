@@ -1,4 +1,4 @@
-import { TextareaRenderable } from "@opentui/core"
+import { decodePasteBytes, type PasteEvent, TextareaRenderable } from "@opentui/core"
 import { Keymap } from "../context/keymap"
 import { useTheme } from "../context/theme"
 import { DialogButtons, DialogFooter, DialogHeader, DialogLayout, useDialog, type DialogSize } from "./dialog"
@@ -6,6 +6,7 @@ import { Show, createEffect, createSignal, onMount, type JSX } from "solid-js"
 import { Spinner } from "../component/spinner"
 import { useCursorStyle, useNewDesigns } from "../config"
 import { useRenderer } from "@opentui/solid"
+import { useClipboard } from "../context/clipboard"
 
 export type DialogPromptAction = {
   title: string
@@ -37,6 +38,7 @@ export function DialogPrompt(props: DialogPromptProps) {
   const theme = useTheme().surface("dialog")
   const cursorStyle = useCursorStyle()
   const newDesigns = useNewDesigns()
+  const clipboard = useClipboard()
   const [textareaTarget, setTextareaTarget] = createSignal<TextareaRenderable>()
   let textarea: TextareaRenderable
 
@@ -50,6 +52,25 @@ export function DialogPrompt(props: DialogPromptProps) {
       textarea.setText(value)
       textarea.gotoLineEnd()
     },
+  }
+
+  // The prompt is a single line: a trailing newline from a copied URL or key would
+  // move the cursor to an invisible second line, so newlines become spaces.
+  function insert(text: string) {
+    const value = text.replace(/\r\n?|\n/g, " ").trim()
+    if (value) textarea.insertText(value)
+  }
+
+  // Terminals that don't translate Ctrl+V into a bracketed paste (or send an empty
+  // one, as older Windows Terminal does) leave the dialog to read the clipboard itself.
+  function pasteClipboard() {
+    return clipboard
+      .read()
+      .then((content) => {
+        if (props.busy || textarea.isDestroyed || content?.mime !== "text/plain") return
+        insert(content.data)
+      })
+      .catch(() => {})
   }
 
   const extraActions = () =>
@@ -72,6 +93,16 @@ export function DialogPrompt(props: DialogPromptProps) {
         title: "Submit dialog prompt",
         group: "Dialog",
         run: confirm,
+      },
+      {
+        id: "prompt.paste",
+        title: "Paste from clipboard",
+        group: "Dialog",
+        run: (_input: string | undefined, event?: { preventDefault(): void; stopPropagation(): void }) => {
+          event?.preventDefault()
+          event?.stopPropagation()
+          return pasteClipboard()
+        },
       },
       ...(props.actions ?? []).map((action) => ({
         id: action.command,
@@ -164,6 +195,12 @@ export function DialogPrompt(props: DialogPromptProps) {
             setTextareaTarget(val)
           }}
           initialValue={props.value}
+          onPaste={(event: PasteEvent) => {
+            event.preventDefault()
+            if (props.busy) return
+            if (event.bytes.byteLength === 0) return void pasteClipboard()
+            insert(decodePasteBytes(event.bytes))
+          }}
           placeholder={props.placeholder ?? "Enter text"}
           placeholderColor={theme.text.muted}
           textColor={props.busy ? theme.text.formfield.disabled : theme.text.formfield.base}
