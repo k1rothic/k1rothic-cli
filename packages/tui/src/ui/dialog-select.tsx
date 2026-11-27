@@ -23,6 +23,7 @@ import { getScrollAcceleration } from "../util/scroll"
 import { useConfig, useCursorStyle, useNewDesigns } from "../config"
 import { moveSelection, reconcileSelection } from "./select-controller"
 
+import { sym } from "../k1-glyphs"
 export interface DialogSelectProps<T> {
   title: string
   titleView?: JSX.Element
@@ -876,7 +877,7 @@ export function DialogSelectChoice(props: { value: string; active: boolean; open
   const theme = useTheme().surface("dialog")
   const text = () => {
     if (!props.active) return `  ${props.value}  `
-    return props.open ? `  ${props.value} ↵` : `‹ ${props.value} ›`
+    return props.open ? sym(`  ${props.value} ↵`) : `‹ ${props.value} ›`
   }
   return <span style={{ fg: props.active ? theme.text.action.primary.focused : theme.text.muted }}>{text()}</span>
 }
@@ -978,7 +979,7 @@ function DialogSelectRow(props: {
       <box flexDirection="row">
         {/* A row with its own background, like a destructive confirmation, draws its bar in that color. */}
         <text width={1} flexShrink={0} fg={props.activeBackground ?? theme.text.formfield.focused}>
-          {props.active ? "┃" : " "}
+          {props.active ? sym("┃") : " "}
         </text>
         {row()}
       </box>

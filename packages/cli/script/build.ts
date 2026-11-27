@@ -71,7 +71,7 @@ if (!targets.length) throw new Error(`Unknown build target: ${requestedTarget}`)
 
 // Bun 1.4.4 skips native packages for the other libc by default, but the musl targets need them.
 if (!skipInstall)
-  await $`bun install --os="*" --cpu="*" --libc="*" @opentui/core@${pkg.dependencies["@opentui/core"]} @k1rothic/pty@${pkg.dependencies["@k1rothic/pty"]}`
+  await $`bun install --os="*" --cpu="*" --libc="*" @opentui/core@${pkg.dependencies["@opentui/core"]} @opencode/pty@${pkg.dependencies["@opencode/pty"]}`
 const appArchive = path.join(dir, ".cache", "bun-app-archive.bin")
 await Bun.write(appArchive, await buildAppArchive(Script.channel, Script.version, { skipBuild: skipWebUi }))
 const appAssetsPlugin: BunPlugin = {
@@ -134,7 +134,7 @@ for (const item of targets) {
     ...(item.os === "linux" ? { libc: item.abi ?? "glibc" } : {}),
   })
   const k1rothicPtyPlugin: BunPlugin = {
-    name: "k1rothic-pty-binary",
+    name: "opencode-pty-binary",
     setup(build) {
       build.onLoad({ filter: /persistent-pty[/\\]pty-binding\.ts$/ }, () => ({
         loader: "js",
@@ -248,7 +248,7 @@ export default { path: file, version: ${JSON.stringify(k1rothicPty.version)}, sh
         name: `@k1rothic/${name}`,
         version: Script.version,
         license: "MIT",
-        repository: { type: "git", url: "git+https://github.com/anomalyco/k1rothic.git" },
+        repository: { type: "git", url: "git+https://github.com/k1rothic/k1rothic-cli.git" },
         os: [item.os],
         cpu: [item.arch],
       },

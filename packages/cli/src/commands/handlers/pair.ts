@@ -10,9 +10,14 @@ import { RemoteTunnel } from "../../services/remote-tunnel"
 import { ServiceConfig } from "../../services/service-config"
 import { isLoopback, serverURLs } from "../../services/service-urls"
 
+const k1rothicNoPairing = true as boolean
+
 export default Runtime.handler(
   Commands.commands.pair,
   Effect.fn("cli.pair")(function* (input: Runtime.Input<typeof Commands.commands.pair>) {
+    // k1rothic: device pairing (k1rothic mobile/web apps, push relay, public
+    // tunnel) is not part of k1rothic.
+    if (k1rothicNoPairing) return yield* Effect.fail(new Error("Device pairing is not available in k1rothic."))
     const config = yield* ServiceConfig.read()
     if (config.disabled === true)
       return yield* Effect.fail(
@@ -71,7 +76,7 @@ export default Runtime.handler(
 )
 
 export const remoteWarning = [
-  "This will expose your K1rothic server to the internet.",
+  "This will expose your k1rothic server to the internet.",
   "Traffic is end-to-end encrypted, and access requires your server password.",
   "To pair locally instead, run `k1rothic pair` without the --remote flag.",
 ].join(EOL)

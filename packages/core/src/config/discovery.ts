@@ -10,7 +10,8 @@ import { Project } from "../project.js"
 import { AbsolutePath } from "../schema.js"
 import type { Options } from "../config.js"
 
-export const names = ["k1rothic.json", "k1rothic.jsonc"]
+// Primary project configs follow the legacy filenames so they take precedence.
+export const names = ["opencode.json", "opencode.jsonc", "k1rothic.json", "k1rothic.jsonc"]
 
 /** Eligible sources in priority order, including paths that may appear later. */
 export interface Sources {
@@ -57,7 +58,7 @@ export function stripPreferenceMetadata(json: string) {
   return JSON.stringify(Object.fromEntries(Object.entries(parsed).filter(([key]) => !preferenceMetadata.has(key))))
 }
 
-/** The project's personal config dir under the global config dir, layered above the repo's own `.k1rothic` dirs. */
+/** The project's personal config dir under the global config dir, layered above the repo's own `.opencode` dirs. */
 export const overlay = Effect.fn("ConfigDiscovery.overlay")(function* (options?: Options) {
   const fs = yield* FSUtil.Service
   const global = yield* Global.Service
@@ -90,7 +91,7 @@ export const discover = Effect.fn("ConfigDiscovery.discover")(function* (options
     globalRoots.slice(0, configDirectories.length).includes(current) || options?.project === false
       ? []
       : yield* fs.up({ targets: ["."], start: location.directory }).pipe(Effect.orDie)
-  const candidates = [".claude", ".agents", ".k1rothic", ...names.toReversed()]
+  const candidates = [".claude", ".agents", ".opencode", ".k1rothic", ...names.toReversed()]
   const discovered = yield* Effect.forEach(
     directories,
     (directory) =>
@@ -151,9 +152,9 @@ export const discover = Effect.fn("ConfigDiscovery.discover")(function* (options
     preferences,
     global: globalEnabled ? globalDirectory : undefined,
     explicit: options?.file ? AbsolutePath.make(path.resolve(options.file)) : undefined,
-    direct: visible.filter((item) => ![".agents", ".claude", ".k1rothic"].includes(path.basename(item))).toReversed(),
+    direct: visible.filter((item) => ![".agents", ".claude", ".opencode", ".k1rothic"].includes(path.basename(item))).toReversed(),
     project: yield* Effect.forEach(
-      visibleEntries.filter((entry) => path.basename(entry.item) === ".k1rothic").toReversed(),
+      visibleEntries.filter((entry) => [".opencode", ".k1rothic"].includes(path.basename(entry.item))).toReversed(),
       (entry) =>
         entry.missing
           ? Effect.succeed({ path: entry.item, present: false })
@@ -164,9 +165,12 @@ export const discover = Effect.fn("ConfigDiscovery.discover")(function* (options
       options?.claude === false
         ? []
         : [
+            // k1rothic: never read the vendor CLI's home directory (~/.claude holds its login);
+            // a project's own .claude directory is still used.
             ...new Set([
-              ...(globalEnabled ? [globalClaudeDirectory] : []),
-              ...visible.filter((item) => path.basename(item) === ".claude").toReversed(),
+              ...visible
+                .filter((item) => path.basename(item) === ".claude" && item !== globalClaudeDirectory)
+                .toReversed(),
             ]),
           ],
     agents: [

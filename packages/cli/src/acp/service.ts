@@ -137,7 +137,7 @@ export function make(input: {
       }
       if (params.clientCapabilities?._meta?.["terminal-auth"] === true) {
         authMethod._meta = {
-          "terminal-auth": { command: "k1rothic", args: ["auth", "login"], label: "K1rothic Login" },
+          "terminal-auth": { command: "k1rothic", args: ["auth", "login"], label: "k1rothic Login" },
         }
       }
       return {
@@ -151,7 +151,7 @@ export function make(input: {
         },
         authMethods: [authMethod],
         _meta: { steering: { supported: true } },
-        agentInfo: { name: "K1rothic", version: K1ROTHIC_VERSION },
+        agentInfo: { name: "k1rothic", version: K1ROTHIC_VERSION },
       }
     }),
     authenticate: Effect.fnUntraced(function* (params) {

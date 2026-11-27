@@ -24,7 +24,7 @@ export default Runtime.handler(
       const target = Option.getOrUndefined(input.target) ?? (yield* updater.latest(method))
       const version = target.trim().replace(/^v/, "")
       if (version === K1ROTHIC_VERSION) {
-        log.warn(`K1rothic upgrade skipped: ${version} is already installed`)
+        log.warn(`k1rothic upgrade skipped: ${version} is already installed`)
         outro("Done")
         return
       }
