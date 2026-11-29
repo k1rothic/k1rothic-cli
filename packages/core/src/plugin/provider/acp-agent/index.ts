@@ -200,3 +200,4 @@ const reportInstalled = (ctx: Context, definition: AcpAgents.Definition) =>
 
 export const AntigravityAgentPlugin = make(AcpAgents.antigravity)
 export const CodexAgentPlugin = make(AcpAgents.codex)
+export const VibeAgentPlugin = make(AcpAgents.vibe)

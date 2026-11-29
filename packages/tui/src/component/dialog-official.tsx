@@ -1,4 +1,4 @@
-// k1rothic Mode B: official vendor CLIs (Claude Code, Codex, Antigravity) on the user's own subscription.
+// k1rothic Mode B: official vendor CLIs (Claude Code, Codex, Antigravity, Mistral Vibe) on the user's own subscription.
 // Install (official installer, after confirmation), sign in (the CLI's own login), and start the CLI
 // interactively on a chosen model. See ../official.ts for the rules.
 import { createMemo } from "solid-js"
@@ -235,6 +235,7 @@ export function DialogOfficialVendor(props: { vendor: Vendor; cwd?: string; onIn
 function DialogOfficialStart(props: { vendor: Vendor; model?: string; cwd?: string }) {
   const official = useOfficial(props.cwd)
   const previous = official.lastModel(props.vendor)
+  const keepsModel = props.vendor.id === "vibe"
   const changed = previous !== undefined && previous !== (props.model ?? "")
   return (
     <DialogSelect
@@ -248,10 +249,10 @@ function DialogOfficialStart(props: { vendor: Vendor; model?: string; cwd?: stri
         {
           value: "resume",
           title: "Continue last conversation",
-          description: changed
+          description: keepsModel ? "Continue with the conversation’s existing model" : changed
             ? `${sym("⚠")} last started with ${previous || "the default model"}: switching drops the prompt cache`
             : undefined,
-          onSelect: () => official.start(props.vendor, { model: props.model, resume: true }),
+          onSelect: () => official.start(props.vendor, { model: keepsModel ? previous : props.model, resume: true }),
         },
       ]}
     />

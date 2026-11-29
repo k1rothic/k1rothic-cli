@@ -33,6 +33,8 @@ export interface DialogSelectProps<T> {
   footerGap?: number
   /** Fill the parent's height, keeping the footer at the bottom. */
   grow?: boolean
+  /** Maximum number of rows visible in the scrolling list. */
+  maxListHeight?: number
   placeholder?: string
   footer?: JSX.Element
   emptyView?: JSX.Element
@@ -283,7 +285,7 @@ export function DialogSelect<T>(props: DialogSelectProps<T>) {
   const detailsWidth = createMemo(() =>
     dialogSelectContentWidth(Math.min(dialogWidth(dialog.size), dimensions().width)),
   )
-  const height = createMemo(() => Math.min(rows(), limit()))
+  const height = createMemo(() => Math.min(rows(), props.maxListHeight ?? limit()))
 
   const selected = createMemo(() => flat()[store.selected])
   const detailView = () => {

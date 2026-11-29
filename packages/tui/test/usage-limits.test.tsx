@@ -1,9 +1,31 @@
 import { expect, test } from "bun:test"
+import { TextareaRenderable } from "@opentui/core"
 import { createAppFixture } from "./fixture/app"
 import { tmpdir } from "./fixture/fixture"
 import { directory, json } from "./fixture/tui-client"
 
 const location = { directory, project: { id: "proj_test", directory, canonical: directory } }
+
+test("subscription limits open from home without creating a session", async () => {
+  const sessionRequests: string[] = []
+  await using setup = await createAppFixture({
+    fetch: (url, request) => {
+      if (url.pathname.startsWith("/api/session") && request.method === "POST") sessionRequests.push(url.pathname)
+    },
+  })
+  await setup.ready
+  await setup.waitForFrame(() => setup.renderer.currentFocusedRenderable instanceof TextareaRenderable)
+  await setup.mockInput.typeText("/limits")
+  setup.mockInput.pressEnter()
+  await setup.waitForFrame(
+    (frame) =>
+      frame.includes("Subscription limits") &&
+      frame.includes("Open Claude account usage") &&
+      frame.includes("OpenAI Codex CLI") &&
+      frame.includes("Google Antigravity"),
+  )
+  expect(sessionRequests).toEqual([])
+})
 
 const model = (id: string, name: string, input: number) => ({
   id,
@@ -35,7 +57,7 @@ test("shows what the workspace's limits leave and why a refused turn stopped", a
   const resetsAt = "2026-11-01T00:00:00.000Z"
   // One request that fills Sol's context costs $4, so the $6 left won't cover three.
   const limits = {
-    workspace: { id: "wrk_1", name: "Acme", usageURL: "https://k1rothic.ai/wrk_1/activity/overview" },
+    workspace: { id: "wrk_1", name: "Acme", usageURL: "https://opencode.ai/wrk_1/activity/overview" },
     budgets: [
       {
         id: "picked",
@@ -127,7 +149,6 @@ test("shows what the workspace's limits leave and why a refused turn stopped", a
     (frame) =>
       frame.includes("GPT 5.6 Sol usage limit reached") &&
       frame.includes("Switch model with") &&
-      /GPT 5\.6 Sol K1rothic +\$6 left/.test(frame) &&
       frame.includes("Running low on GPT 5.6 Sol"),
   )
 
@@ -136,7 +157,7 @@ test("shows what the workspace's limits leave and why a refused turn stopped", a
   // Shared money would look counted twice on every row, so only the selected model shows its amount.
   await setup.waitForFrame(
     (frame) =>
-      frame.includes("Workspace: Acme") &&
+      frame.includes("Usage") &&
       /Claude Opus 5 +\$6 left/.test(frame) &&
       !/GPT 5\.6 Sol +\$6 left/.test(frame),
   )

@@ -4,6 +4,29 @@ import { directory, json } from "./fixture/tui-client"
 import { tmpdir } from "./fixture/fixture"
 import { createAppFixture } from "./fixture/app"
 
+test("the leader opens the session list with L and the editor with E", async () => {
+  const visual = process.env.VISUAL
+  await using setup = await createAppFixture()
+  await setup.ready
+  await setup.waitForFrame(() => setup.renderer.currentFocusedRenderable instanceof TextareaRenderable)
+
+  setup.mockInput.pressKey("x", { ctrl: true })
+  setup.mockInput.pressKey("l")
+
+  await setup.waitForFrame((frame) => frame.includes("No sessions available"))
+  setup.mockInput.pressEscape()
+  await setup.waitForFrame(() => setup.renderer.currentFocusedRenderable instanceof TextareaRenderable)
+
+  try {
+    process.env.VISUAL = "k1rothic-editor-that-does-not-exist"
+    setup.mockInput.pressKey("x", { ctrl: true })
+    setup.mockInput.pressKey("e")
+    await setup.waitForFrame((frame) => frame.includes("Failed to open editor"))
+  } finally {
+    process.env.VISUAL = visual
+  }
+})
+
 test("custom commands commit the captured agent, model and variant before execution", async () => {
   await using state = await tmpdir()
   const agent = Promise.withResolvers<Response>()

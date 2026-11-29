@@ -67,6 +67,7 @@ import { DialogModel } from "./component/dialog-model"
 import { useConnected } from "./component/use-connected"
 import { DialogMcp } from "./component/dialog-mcp"
 import { DialogUsage } from "./component/usage"
+import { DialogSubscriptionLimits } from "./component/dialog-subscription-limits"
 import { DialogStatus } from "./component/dialog-status"
 import { DialogConfig } from "./component/dialog-config"
 import { DialogDebug } from "./component/dialog-debug"
@@ -1003,6 +1004,13 @@ function App() {
         },
       },
       {
+        name: "subscription.limits",
+        title: "View subscription limits",
+        category: "Agent",
+        slash: { name: "limits" },
+        run: () => dialog.replace(() => <DialogSubscriptionLimits />),
+      },
+      {
         name: "mcp.list",
         title: "MCP servers",
         category: "Agent",
@@ -1110,6 +1118,13 @@ function App() {
         run: () => {
           dialog.replace(() => <DialogConfig />)
         },
+        category: "System",
+      },
+      {
+        name: "k1rothic.permissions",
+        title: "Open permission settings",
+        slash: { name: "permissions" },
+        run: () => dialog.replace(() => <DialogConfig current="session.permissions" />),
         category: "System",
       },
       {
@@ -1247,7 +1262,7 @@ function App() {
         name: "docs.open",
         title: "Open docs",
         run: () => {
-          openUrl("https://k1rothic.ai/docs").catch(() => {})
+          openUrl("https://github.com/k1rothic/k1rothic-cli#readme").catch(() => {})
           dialog.clear()
         },
         category: "System",

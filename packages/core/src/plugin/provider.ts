@@ -1,4 +1,4 @@
-import { AntigravityAgentPlugin, CodexAgentPlugin } from "./provider/acp-agent/index.js"
+import { AntigravityAgentPlugin, CodexAgentPlugin, VibeAgentPlugin } from "./provider/acp-agent/index.js"
 import { AmazonBedrockPlugin } from "./provider/amazon-bedrock.js"
 import { AzurePlugin } from "./provider/azure.js"
 import { CerebrasPlugin } from "./provider/cerebras.js"
@@ -35,6 +35,7 @@ import type { PluginInternal } from "./internal.js"
 export const ProviderPlugins: PluginInternal.InternalPlugin[] = [
   AntigravityAgentPlugin,
   CodexAgentPlugin,
+  VibeAgentPlugin,
   AmazonBedrockPlugin,
   AzurePlugin,
   CerebrasPlugin,

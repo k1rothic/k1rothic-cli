@@ -6,7 +6,7 @@ import { launch, launchArgs, locate, termsNotice, validModel, vendors } from "..
 
 describe("k1rothic /official launcher", () => {
   test("builds only interactive arguments: model flag and continue-last-conversation", () => {
-    const [claude, codex, agy] = vendors
+    const [claude, codex, agy, vibe] = vendors
     expect(launchArgs(claude!, {})).toEqual([])
     expect(launchArgs(claude!, { model: "opus" })).toEqual(["--model", "opus"])
     expect(launchArgs(claude!, { model: "sonnet", resume: true })).toEqual(["--model", "sonnet", "--continue"])
@@ -17,8 +17,11 @@ describe("k1rothic /official launcher", () => {
       "--last",
     ])
     expect(launchArgs(agy!, { model: "Gemini 3.7 Flash (Low)" })).toEqual(["--model", "Gemini 3.7 Flash (Low)"])
+    expect(vibe!.signIn).toEqual(["--setup"])
+    expect(launchArgs(vibe!, { model: "my-alias" })).toEqual(["--model", "my-alias"])
+    expect(launchArgs(vibe!, { model: "my-alias", resume: true })).toEqual(["--continue"])
     for (const vendor of vendors) {
-      const args = [...launchArgs(vendor, { model: vendor.models[0]!.id, resume: true }), ...vendor.signIn]
+      const args = [...launchArgs(vendor, { model: vendor.models[0]?.id, resume: true }), ...vendor.signIn]
       for (const headless of ["-p", "--print", "exec", "--json", "--output-format"])
         expect(args).not.toContain(headless)
     }
@@ -31,8 +34,8 @@ describe("k1rothic /official launcher", () => {
       expect(validModel(bad)).toBe(false)
     expect(() => launchArgs(vendors[0]!, { model: "-p" })).toThrow()
   })
-  test("knows the three official CLIs with install and terms links", () => {
-    expect(vendors.map((v) => v.binary)).toEqual(["claude", "codex", "agy"])
+  test("knows the official CLIs with install and terms links", () => {
+    expect(vendors.map((v) => v.binary)).toEqual(["claude", "codex", "agy", "vibe"])
     for (const v of vendors) {
       expect(v.install).toStartWith("https://")
       expect(v.terms).toStartWith("https://")
@@ -51,7 +54,7 @@ describe("k1rothic /official launcher", () => {
     const script = path.join(dir, "probe.js")
     writeFileSync(
       script,
-      `require("fs").writeFileSync(${JSON.stringify(out)}, JSON.stringify({ argv: process.argv.slice(2), env: Object.keys(process.env).filter(k => k.startsWith("K1ROTHIC_") || k.startsWith("K1ROTHIC_")) })); process.exit(3)`,
+      `require("fs").writeFileSync(${JSON.stringify(out)}, JSON.stringify({ argv: process.argv.slice(2), env: Object.keys(process.env).filter(k => k.startsWith("OPENCODE_") || k.startsWith("K1ROTHIC_")) })); process.exit(3)`,
     )
     // A wrapper so the "vendor binary" takes no arguments, like the real launch.
     const wrapper = path.join(dir, process.platform === "win32" ? "probe.cmd" : "probe.sh")

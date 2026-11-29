@@ -13,6 +13,7 @@ export const DEFAULT_PROVIDERS: ReadonlySet<string> = new Set([
   "xai",
   "deepseek",
   "mistral",
+  "vibe-agent",
   "groq",
   "ollama", // local
   "lmstudio", // local

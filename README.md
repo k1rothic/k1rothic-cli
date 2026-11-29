@@ -24,7 +24,7 @@ In the app, open `/provider` to connect a provider, choose a model with `/models
 ## What’s inside
 
 - **Provider connections.** Bring an API key, connect a local provider such as Ollama or LM Studio, or add a custom gateway. Saved API keys go in your operating system’s credential store.
-- **Subscriptions in chat.** Use supported Claude Code, Codex, and Antigravity integrations from the model picker. The official CLI handles its own sign-in. Use `/official` to open that CLI interactively.
+- **Subscriptions in chat.** Use supported Claude Code, Codex, Antigravity, and Mistral Vibe integrations from the model picker. The official CLI handles its own sign-in. Use `/official` to open that CLI interactively.
 - **Sessions and permissions.** Resume a conversation, open multiple sessions in tabs, and review tool permission requests as the agent works.
 - **A configurable terminal UI.** Switch themes, see how much of your context window is used, and toggle the pixel beaver under **Settings → Appearance → Pet**.
 
@@ -34,10 +34,14 @@ In the app, open `/provider` to connect a provider, choose a model with `/models
 | --- | --- |
 | `/provider` | Connect providers and manage custom gateways |
 | `/models` | Pick a model |
+| `/limits` | Check remaining subscription quotas and reset times |
 | `/sessions` | Resume a conversation |
 | `/tabs` | Show or hide the session tabs |
 | `/themes` | Pick a color theme |
 | `/settings` | Change interface preferences |
+| `/permissions` | Choose whether to review or automatically approve tool requests |
+
+Use **prompt** to review permission requests as they appear. Choose **Allow once**, **Always allow** when offered, or **Reject**. Use **auto-approve** to approve every pending tool request, including requests to access files outside the project or run shell commands. Explicit denials still apply in either mode.
 
 ## Build a local executable
 

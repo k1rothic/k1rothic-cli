@@ -42,7 +42,7 @@ test.skipIf(process.platform === "win32")("returns the edited prompt and resumes
   expect(events).toEqual(["suspend", "resume"])
 })
 
-test("says which variable to set when no external editor is configured", async () => {
+test.skipIf(process.platform === "win32")("says which variable to set when no external editor is configured", async () => {
   delete process.env.VISUAL
   delete process.env.EDITOR
   let suspended = false

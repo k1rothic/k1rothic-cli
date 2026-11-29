@@ -1,6 +1,7 @@
 export * as AcpAgents from "./agents.js"
 
 import os from "node:os"
+import { vibeModels } from "@k1rothic/util/vibe-models"
 import path from "node:path"
 import { existsSync } from "node:fs"
 import { which } from "../../../util/which.js"
@@ -74,4 +75,17 @@ export const codex: Definition = {
   models: [{ id: "default", name: "Default (codex setting)" }],
 }
 
-export const all = [antigravity, codex] as const
+export const vibe: Definition = {
+  providerID: "vibe-agent",
+  name: "Mistral Vibe",
+  integrationLabel: "Mistral Vibe login",
+  installURL: "https://github.com/mistralai/mistral-vibe",
+  signIn: "Run `vibe --setup` or open /official → Mistral Vibe → Sign in, then try again.",
+  command: () => {
+    const bin = find("vibe-acp", [path.join(process.env.UV_TOOL_BIN_DIR ?? path.join(home, ".local", "bin"), exe("vibe-acp"))])
+    return bin ? { command: bin, args: [] } : undefined
+  },
+  models: [{ id: "default", name: "Default (Vibe setting)" }, ...vibeModels],
+}
+
+export const all = [antigravity, codex, vibe] as const

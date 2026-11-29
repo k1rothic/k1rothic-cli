@@ -13,17 +13,18 @@ type EditorStdio = "inherit" | "pipe" | "ignore" | number | Stream
 
 export async function openEditor(input: { value: string; renderer: CliRenderer; cwd?: string; stdin?: EditorStdio }) {
   const editor = process.env.VISUAL || process.env.EDITOR
-  if (!editor) throw new Error("Set $VISUAL or $EDITOR to open an external editor")
+  const windows = process.platform === "win32"
+  if (!editor && !windows) throw new Error("Set $VISUAL or $EDITOR to open an external editor")
+  const parts = editor ? editor.split(" ") : [path.join(process.env.SystemRoot ?? "C:\\Windows", "System32", "notepad.exe")]
   const file = path.join(os.tmpdir(), `${Date.now()}.md`)
   await writeFile(file, input.value)
   await input.renderer.suspend()
   try {
     await new Promise<void>((resolve, reject) => {
-      const parts = editor.split(" ")
       const child = spawn(parts[0]!, [...parts.slice(1), file], {
         cwd: input.cwd && existsSync(input.cwd) ? input.cwd : process.cwd(),
         stdio: [input.stdin ?? "inherit", "inherit", "inherit"],
-        shell: process.platform === "win32",
+        shell: windows && Boolean(editor),
       })
       child.on("error", reject)
       child.on("exit", (code, signal) => {

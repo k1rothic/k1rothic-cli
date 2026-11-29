@@ -1,4 +1,4 @@
-// k1rothic Mode B: launch an official vendor CLI (claude, codex, agy) in
+// k1rothic Mode B: launch an official vendor CLI (claude, codex, agy, vibe) in
 // this terminal, unmodified, for use with the user's own subscription.
 //
 // Rules (do not weaken):
@@ -15,12 +15,13 @@
 //    Installing only happens when the user picks "Install" and confirms; it
 //    runs the vendor's official installer visibly in the terminal.
 import type { CliRenderer } from "@opentui/core"
+import { vibeModels } from "@k1rothic/util/vibe-models"
 import { spawn } from "node:child_process"
 import { existsSync } from "node:fs"
 import os from "node:os"
 import path from "node:path"
 
-export type VendorID = "claude" | "codex" | "agy"
+export type VendorID = "claude" | "codex" | "agy" | "vibe"
 
 export interface VendorModel {
   readonly id: string
@@ -124,6 +125,26 @@ export const vendors: readonly Vendor[] = [
       { id: "gemini-3.8-flash-high", title: "Gemini 3.8 Flash (High)" },
     ],
   },
+  {
+    id: "vibe",
+    providerID: "vibe-agent",
+    name: "Mistral Vibe",
+    binary: "vibe",
+    plan: "Mistral account or API key",
+    install: "https://github.com/mistralai/mistral-vibe",
+    terms: "https://mistral.ai/terms",
+    installer: {
+      win32:
+        "if (!(Get-Command uv -ErrorAction SilentlyContinue)) { irm https://astral.sh/uv/install.ps1 | iex }; " +
+        "if (Get-Command uv -ErrorAction SilentlyContinue) { uv tool install --python 3.14 mistral-vibe } " +
+        "else { & (Join-Path $env:USERPROFILE '.local/bin/uv.exe') tool install --python 3.14 mistral-vibe }",
+      posix: "curl -fsSL https://mistral.ai/vibe/install.sh | bash",
+    },
+    installDirs: (home, env) => [env.UV_TOOL_BIN_DIR ?? path.join(home, ".local", "bin")],
+    signIn: ["--setup"],
+    resume: ["--continue"],
+    models: vibeModels.map((model) => ({ id: model.id, title: model.name })),
+  },
 ]
 
 /** The vendor CLI's executable on PATH or in its installer's default folder, or undefined. */
@@ -162,14 +183,15 @@ export function validModel(model: string) {
 export function launchArgs(vendor: Vendor, input: { model?: string; resume?: boolean }) {
   const model = input.model?.trim()
   if (model && !validModel(model)) throw new Error(`Invalid model name: ${model}`)
+  if (vendor.id === "vibe" && input.resume) return [...vendor.resume]
   return [...(model ? ["--model", model] : []), ...(input.resume ? vendor.resume : [])]
 }
 
 // Our own process variables are not passed on: the vendor CLI gets the user's
 // environment as it was, and nothing is added to it.
-function childEnv() {
+export function childEnv() {
   return Object.fromEntries(
-    Object.entries(process.env).filter(([key]) => !key.startsWith("K1ROTHIC_") && !key.startsWith("K1ROTHIC_")),
+    Object.entries(process.env).filter(([key]) => !key.startsWith("OPENCODE_") && !key.startsWith("K1ROTHIC_")),
   )
 }
 
