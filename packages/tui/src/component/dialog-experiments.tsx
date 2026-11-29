@@ -33,6 +33,12 @@ export const experiments: Experiment[] = [
     title: "Find in session",
     description: "Search the open session's messages with /find or <leader>f",
   },
+  {
+    id: "beaver",
+    title: "Beaver",
+    description: "Show a pixel beaver above the prompt that acts out what the agent is doing",
+    default: true,
+  },
 ]
 
 export function DialogExperiments() {

@@ -48,7 +48,8 @@ import { useConnected } from "../use-connected"
 import { useToast } from "../../ui/toast"
 import { createFadeIn } from "../../util/signal"
 import { DialogSkill } from "../dialog-skill"
-import { useConfig, useCursorStyle, useNewDesigns } from "../../config"
+import { useBeaverExperiment, useConfig, useCursorStyle, useNewDesigns } from "../../config"
+import { Beaver, BEAVER_COLUMNS, BEAVER_ROWS } from "../beaver"
 import { usePromptMove } from "./move"
 import { promptFilesForServer, resolvePastedAttachments } from "./local-attachment"
 import { locationKey, useData } from "../../context/data"
@@ -220,6 +221,11 @@ export function Prompt(props: PromptProps) {
   const dimensions = useTerminalDimensions()
   const theme = useTheme()
   const newDesigns = useNewDesigns()
+  const beaverExperiment = useBeaverExperiment()
+  // The beaver overlays the transcript's last rows, so a cramped terminal goes without it.
+  const showBeaver = createMemo(
+    () => beaverExperiment() && dimensions().width >= BEAVER_COLUMNS + 40 && dimensions().height >= 16,
+  )
   const { currentSyntax: syntax } = useThemes()
   const animationsEnabled = createMemo(() => config.animations ?? true)
   const list = createMemo(() => props.placeholders?.normal ?? [])
@@ -1719,6 +1725,12 @@ export function Prompt(props: PromptProps) {
           bottomTitleAlignment="right"
           titleColor={theme.text.muted}
         >
+          <Show when={showBeaver()}>
+            {/* k1rothic: the beaver stands on the box's top-right border, drawn over the rows above without taking space. */}
+            <box position="absolute" top={-BEAVER_ROWS - 1} right={2} zIndex={10}>
+              <Beaver sessionID={props.sessionID} />
+            </box>
+          </Show>
           <box paddingLeft={1} paddingRight={1} flexShrink={0} flexGrow={1} width="100%">
             <Show when={config.prompt?.image_preview && visibleImageAttachments().length > 0}>
               <box
@@ -1789,102 +1801,102 @@ export function Prompt(props: PromptProps) {
               </box>
             </Show>
             <box flexDirection="row" width="100%">
-            <text fg={theme.text.base} attributes={TextAttributes.BOLD} flexShrink={0} selectable={false}>
-              {store.mode === "shell" ? "$ " : sym("❯ ")}
-            </text>
-            <textarea
-              flexGrow={1}
-              placeholder={placeholderText()}
-              placeholderColor={theme.text.muted}
-              textColor={muted() ? theme.text.muted : theme.text.base}
-              focusedTextColor={muted() ? theme.text.muted : theme.text.base}
-              minHeight={1}
-              maxHeight={maxHeight()}
-              cursorStyle={cursorStyle()}
-              onContentChange={() => {
-                const value = input.plainText
-                setStore("prompt", "text", value)
-                auto()?.onInput(value)
-                syncExtmarksWithPromptParts()
-                setCursorVersion((value) => value + 1)
-              }}
-              onCursorChange={() => setCursorVersion((value) => value + 1)}
-              onKeyDown={(e: { preventDefault(): void }) => {
-                if (disabled()) {
-                  e.preventDefault()
-                  return
-                }
-              }}
-              onSubmit={() => {
-                if (disabled()) return
-                // IME: double-defer so the last composed character (e.g. Korean
-                // hangul) is flushed to plainText before we read it for submission.
-                setTimeout(() => setTimeout(() => submit(), 0), 0)
-              }}
-              onPaste={(event: PasteEvent) => {
-                if (disabled()) {
+              <text fg={theme.text.base} attributes={TextAttributes.BOLD} flexShrink={0} selectable={false}>
+                {store.mode === "shell" ? "$ " : sym("❯ ")}
+              </text>
+              <textarea
+                flexGrow={1}
+                placeholder={placeholderText()}
+                placeholderColor={theme.text.muted}
+                textColor={muted() ? theme.text.muted : theme.text.base}
+                focusedTextColor={muted() ? theme.text.muted : theme.text.base}
+                minHeight={1}
+                maxHeight={maxHeight()}
+                cursorStyle={cursorStyle()}
+                onContentChange={() => {
+                  const value = input.plainText
+                  setStore("prompt", "text", value)
+                  auto()?.onInput(value)
+                  syncExtmarksWithPromptParts()
+                  setCursorVersion((value) => value + 1)
+                }}
+                onCursorChange={() => setCursorVersion((value) => value + 1)}
+                onKeyDown={(e: { preventDefault(): void }) => {
+                  if (disabled()) {
+                    e.preventDefault()
+                    return
+                  }
+                }}
+                onSubmit={() => {
+                  if (disabled()) return
+                  // IME: double-defer so the last composed character (e.g. Korean
+                  // hangul) is flushed to plainText before we read it for submission.
+                  setTimeout(() => setTimeout(() => submit(), 0), 0)
+                }}
+                onPaste={(event: PasteEvent) => {
+                  if (disabled()) {
+                    event.preventDefault()
+                    return
+                  }
+
+                  // Normalize line endings at the boundary
+                  // Windows ConPTY/Terminal often sends CR-only newlines in bracketed paste
+                  // Replace CRLF first, then any remaining CR
+                  const normalizedText = decodePasteBytes(event.bytes).replace(/\r\n/g, "\n").replace(/\r/g, "\n")
+
+                  // Windows Terminal <1.25 can surface image-only clipboard as an
+                  // empty bracketed paste. Windows Terminal 1.25+ does not.
+                  if (event.bytes.byteLength === 0) {
+                    keymap.dispatch("prompt.paste")
+                    return
+                  }
+
+                  // Once we cross an async boundary below, the terminal may perform its
+                  // default paste unless we suppress it first and handle insertion ourselves.
                   event.preventDefault()
-                  return
-                }
 
-                // Normalize line endings at the boundary
-                // Windows ConPTY/Terminal often sends CR-only newlines in bracketed paste
-                // Replace CRLF first, then any remaining CR
-                const normalizedText = decodePasteBytes(event.bytes).replace(/\r\n/g, "\n").replace(/\r/g, "\n")
-
-                // Windows Terminal <1.25 can surface image-only clipboard as an
-                // empty bracketed paste. Windows Terminal 1.25+ does not.
-                if (event.bytes.byteLength === 0) {
-                  keymap.dispatch("prompt.paste")
-                  return
-                }
-
-                // Once we cross an async boundary below, the terminal may perform its
-                // default paste unless we suppress it first and handle insertion ourselves.
-                event.preventDefault()
-
-                void enqueuePaste((changed) => pasteInputText(normalizedText, changed))
-              }}
-              ref={(r: TextareaRenderable) => {
-                input = r
-                Object.assign(r, {
-                  getClipboardText: (text: string) => {
-                    const range = r.getSelection()
-                    // A selection spanning other renderables is not indexed relative to this textarea.
-                    if (!range || text !== r.getSelectedText()) {
-                      return expandPastedTextPlaceholders(text, store.prompt.pasted)
-                    }
-                    const parts = store.prompt.pasted.flatMap(({ source, text }) => {
-                      if (source.start < range.start || source.end > range.end) return []
-                      return [{ start: source.start - range.start, end: source.end - range.start, text }]
-                    })
-                    return expandTrackedPastedText(text, parts, renderer.widthMethod)
-                  },
-                })
-                setInputTarget(r)
-                if (promptPartTypeId === 0) {
-                  promptPartTypeId = input.extmarks.registerType("prompt-part")
-                }
-                props.ref?.(ref)
-              }}
-              onMouseDown={(r: MouseEvent) => {
-                if (disabled()) {
+                  void enqueuePaste((changed) => pasteInputText(normalizedText, changed))
+                }}
+                ref={(r: TextareaRenderable) => {
+                  input = r
+                  Object.assign(r, {
+                    getClipboardText: (text: string) => {
+                      const range = r.getSelection()
+                      // A selection spanning other renderables is not indexed relative to this textarea.
+                      if (!range || text !== r.getSelectedText()) {
+                        return expandPastedTextPlaceholders(text, store.prompt.pasted)
+                      }
+                      const parts = store.prompt.pasted.flatMap(({ source, text }) => {
+                        if (source.start < range.start || source.end > range.end) return []
+                        return [{ start: source.start - range.start, end: source.end - range.start, text }]
+                      })
+                      return expandTrackedPastedText(text, parts, renderer.widthMethod)
+                    },
+                  })
+                  setInputTarget(r)
+                  if (promptPartTypeId === 0) {
+                    promptPartTypeId = input.extmarks.registerType("prompt-part")
+                  }
+                  props.ref?.(ref)
+                }}
+                onMouseDown={(r: MouseEvent) => {
+                  if (disabled()) {
+                    r.preventDefault()
+                    return
+                  }
+                  if (r.button !== 0) return
+                  r.target?.focus()
+                  const extmark = input.extmarks
+                    .getAtOffset(input.cursorOffset)
+                    .find((item) => store.extmarkToPart.get(item.id)?.type === "pasted")
+                  if (!extmark || !expandPastedText(extmark.id)) return
                   r.preventDefault()
-                  return
-                }
-                if (r.button !== 0) return
-                r.target?.focus()
-                const extmark = input.extmarks
-                  .getAtOffset(input.cursorOffset)
-                  .find((item) => store.extmarkToPart.get(item.id)?.type === "pasted")
-                if (!extmark || !expandPastedText(extmark.id)) return
-                r.preventDefault()
-                r.stopPropagation()
-              }}
-              focusedBackgroundColor="transparent"
-              cursorColor={disabled() ? theme.background.raised.base : theme.text.base}
-              syntaxStyle={syntax()}
-            />
+                  r.stopPropagation()
+                }}
+                focusedBackgroundColor="transparent"
+                cursorColor={disabled() ? theme.background.raised.base : theme.text.base}
+                syntaxStyle={syntax()}
+              />
             </box>
           </box>
         </box>

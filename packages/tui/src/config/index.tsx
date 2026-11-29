@@ -406,6 +406,12 @@ export function useSessionFindExperiment() {
   return () => config.data.experimental?.["session-find"] === true
 }
 
+/** Reactive accessor for the temporary "beaver" experiment. On unless the config turns it off. */
+export function useBeaverExperiment() {
+  const config = useConfig()
+  return () => config.data.experimental?.["beaver"] !== false
+}
+
 /** Reactive accessor for the temporary "client-mcp" experiment. */
 export function useClientMcpExperiment() {
   const config = useConfig()

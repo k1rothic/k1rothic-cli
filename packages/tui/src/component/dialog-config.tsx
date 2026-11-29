@@ -57,6 +57,17 @@ export const settings: Setting[] = [
     keywords: ["motion", "effects"],
   },
   {
+    title: "Pet",
+    category: "Appearance",
+    // Shares its key with the "beaver" experiment so both toggles stay in sync.
+    path: ["experimental", "beaver"],
+    description: "Whether the pixel beaver sits on the prompt box",
+    default: true,
+    values: [false, true],
+    labels: ["off", "on"],
+    keywords: ["beaver", "mascot", "companion"],
+  },
+  {
     title: "Sidebar",
     category: "Session",
     path: ["session", "sidebar"],
