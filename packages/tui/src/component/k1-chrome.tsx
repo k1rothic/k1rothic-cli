@@ -1,6 +1,13 @@
 // k1rothic session chrome: the top bar (working directory · context meter)
 // and the streaming status row ("⠋ Responding… 15s   17s ↓9.45k [stop]").
-import { createMemo, createSignal, For, onCleanup, Show } from "solid-js"
+import { createEffect, createMemo, createSignal, For, onCleanup, Show } from "solid-js"
+import { useLocal } from "../context/local"
+import { useTerminalDimensions } from "@opentui/solid"
+import { useDialog } from "../ui/dialog"
+import { DialogSubscriptionLimits } from "./dialog-subscription-limits"
+import { vendors } from "../official"
+import { readAntigravityUsage, readCodexUsage, type SubscriptionWindow } from "../util/subscription-usage"
+import { formatReset } from "../util/usage-limits"
 import { useTheme } from "../context/theme"
 import { useData } from "../context/data"
 import { useTuiPaths } from "../context/runtime"
@@ -47,6 +54,56 @@ export function K1TopBar(props: { sessionID: string }) {
   const theme = useTheme()
   const data = useData()
   const paths = useTuiPaths()
+  const local = useLocal()
+  const dimensions = useTerminalDimensions()
+  const dialog = useDialog()
+  const vendor = createMemo(() => vendors.find((item) => item.providerID === local.model.current()?.providerID))
+  const [windows, setWindows] = createSignal<SubscriptionWindow[]>()
+  const [hovered, setHovered] = createSignal(false)
+  let closeTimer: ReturnType<typeof setTimeout> | undefined
+  function openMenu() {
+    clearTimeout(closeTimer)
+    setHovered(true)
+  }
+  function leaveMenu() {
+    clearTimeout(closeTimer)
+    closeTimer = setTimeout(() => setHovered(false), 100)
+  }
+  function allLimits() {
+    setHovered(false)
+    dialog.replace(() => <DialogSubscriptionLimits />)
+  }
+  onCleanup(() => clearTimeout(closeTimer))
+  createEffect(() => {
+    const selected = vendor()
+    setWindows(undefined)
+    setHovered(false)
+    if (!selected || (selected.id !== "codex" && selected.id !== "agy")) return
+    const abort = new AbortController()
+    const read = selected.id === "codex" ? readCodexUsage : readAntigravityUsage
+    const refresh = async () => {
+      const result = await read(selected, abort.signal).catch(() => [])
+      if (!abort.signal.aborted) setWindows(result)
+    }
+    void refresh()
+    const timer = setInterval(refresh, 60_000)
+    onCleanup(() => {
+      abort.abort()
+      clearInterval(timer)
+    })
+  })
+  const relevant = createMemo(() => {
+    const all = windows() ?? []
+    if (vendor()?.id !== "agy") return all
+    const family = local.model
+      .current()
+      ?.modelID.toLowerCase()
+      .match(/gemini|claude|gpt/)?.[0]
+    const matching = family ? all.filter((item) => item.label.toLowerCase().includes(family)) : []
+    return matching.length ? matching : all
+  })
+  const lowest = () => (relevant().length ? Math.min(...relevant().map((item) => item.remaining)) : undefined)
+  const quotaBars = () => Math.round(((lowest() ?? 0) / 100) * 5)
   const session = createMemo(() => data.session.get(props.sessionID))
   const cwd = createMemo(() => {
     const location = session()?.location
@@ -87,23 +144,107 @@ export function K1TopBar(props: { sessionID: string }) {
     return theme.text.action.primary.selected
   }
   return (
-    <box flexDirection="row" justifyContent="space-between" flexShrink={0} height={1} gap={2}>
-      <text fg={theme.text.muted} wrapMode="none" truncate flexShrink={1}>
-        {cwd()}
-      </text>
-      <text wrapMode="none" flexShrink={0}>
-        <Show when={meter().bar}>
-          <span style={{ fg: fill() }}>{meter().bar.slice(0, meter().filled)}</span>
-          <span style={{ fg: theme.border.base }}>{meter().bar.slice(meter().filled)}</span>
-          <span style={{ fg: theme.text.base }}> {meter().pct} </span>
+    <box flexDirection="column" height={1} flexShrink={0} zIndex={hovered() ? 10 : 0} overflow="visible">
+      <box flexDirection="row" flexShrink={0} height={1} gap={1}>
+        <text fg={theme.text.muted} wrapMode="none" truncate flexShrink={1} flexGrow={1}>
+          {cwd()}
+        </text>
+        <text wrapMode="none" flexShrink={1} truncate>
+          <span style={{ fg: theme.text.muted }}>ctx </span>
+          <Show when={meter().bar}>
+            <Show when={dimensions().width >= 60}>
+              <span style={{ fg: fill() }}>{meter().bar.slice(0, meter().filled)}</span>
+              <span style={{ fg: theme.border.base }}>{meter().bar.slice(meter().filled)}</span>
+            </Show>
+            <span style={{ fg: theme.text.base }}> {meter().pct} </span>
+          </Show>
+          <span style={{ fg: theme.text.base }}> {meter().text}</span>
+        </text>
+        <Show when={vendor()}>
+          <text
+            flexShrink={0}
+            fg={theme.text.muted}
+            onMouseOver={openMenu}
+            onMouseOut={leaveMenu}
+            onMouseUp={(event) => {
+              if (event.button === 0) openMenu()
+            }}
+          >
+            <span style={{ fg: theme.border.base }}>│ </span>limit{" "}
+            <Show when={lowest() !== undefined && dimensions().width >= 60}>
+              <span style={{ fg: theme.text.action.primary.selected }}>{"█".repeat(quotaBars())}</span>
+              <span style={{ fg: theme.border.base }}>{"░".repeat(5 - quotaBars())} </span>
+            </Show>
+            <span style={{ fg: theme.text.base }}>
+              {lowest() === undefined ? "—" : `${Number(lowest()!.toFixed(1))}%`}
+            </span>
+          </text>
         </Show>
-        <span style={{ fg: theme.text.base }}> {meter().text}</span>
-      </text>
+      </box>
+      <Show when={hovered() && vendor()}>
+        <box
+          position="absolute"
+          top={1}
+          right={0}
+          width={42}
+          maxWidth="100%"
+          flexDirection="column"
+          border
+          borderStyle="rounded"
+          borderColor={theme.border.base}
+          backgroundColor={theme.background.base}
+          paddingX={1}
+          onMouseOver={openMenu}
+          onMouseOut={leaveMenu}
+        >
+          <text fg={theme.text.base}>{vendor()?.name} · quota left</text>
+          <For
+            each={relevant()}
+            fallback={
+              <text fg={theme.text.muted}>
+                {windows() === undefined && (vendor()?.id === "codex" || vendor()?.id === "agy")
+                  ? "Checking quota…"
+                  : "Account quota unavailable"}
+              </text>
+            }
+          >
+            {(item) => (
+              <box flexDirection="column">
+                <text fg={theme.text.base}>
+                  {Number(item.remaining.toFixed(1))}% · {item.label}
+                </text>
+                <Show when={item.resetsAt}>
+                  {(at) => <text fg={theme.text.muted}>Resets {formatReset(at())}</text>}
+                </Show>
+              </box>
+            )}
+          </For>
+          <text
+            fg={theme.text.action.primary.base}
+            onMouseUp={(event) => {
+              if (event.button === 0) allLimits()
+            }}
+          >
+            View all limits ›
+          </text>
+        </box>
+      </Show>
     </box>
   )
 }
 
-const brailleFrames = [sym("⠋"), sym("⠙"), sym("⠹"), sym("⠸"), sym("⠼"), sym("⠴"), sym("⠦"), sym("⠧"), sym("⠇"), sym("⠏")]
+const brailleFrames = [
+  sym("⠋"),
+  sym("⠙"),
+  sym("⠹"),
+  sym("⠸"),
+  sym("⠼"),
+  sym("⠴"),
+  sym("⠦"),
+  sym("⠧"),
+  sym("⠇"),
+  sym("⠏"),
+]
 
 export function K1Status(props: { sessionID: string; onStop: () => void }) {
   const theme = useTheme()
@@ -115,10 +256,16 @@ export function K1Status(props: { sessionID: string; onStop: () => void }) {
     const user = messages[userIndex]
     const assistant = messages.slice(userIndex + 1).findLast((m) => m.type === "assistant")
     const start = user && "time" in user ? (user.time as { created: number }).created : undefined
-    const tokens = assistant && "tokens" in assistant ? (assistant.tokens as { output: number; reasoning: number }) : undefined
+    const tokens =
+      assistant && "tokens" in assistant ? (assistant.tokens as { output: number; reasoning: number }) : undefined
     const phaseStart =
       assistant && "time" in assistant ? (assistant.time as { created: number }).created : (start ?? Date.now())
-    return { start: start ?? Date.now(), phaseStart, output: (tokens?.output ?? 0) + (tokens?.reasoning ?? 0), assistant }
+    return {
+      start: start ?? Date.now(),
+      phaseStart,
+      output: (tokens?.output ?? 0) + (tokens?.reasoning ?? 0),
+      assistant,
+    }
   })
   const verb = () => (turn().assistant ? "Responding…" : "Thinking…")
   const frame = () => brailleFrames[Math.floor(now() / 80) % brailleFrames.length]

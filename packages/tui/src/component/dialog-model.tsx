@@ -16,6 +16,7 @@ import { FavoriteMarker, isFreeModel, prioritizeFavorites, sortModelOptions } fr
 import { useRoute } from "../context/route"
 import { useToast } from "../ui/toast"
 import { cacheNotice } from "../official"
+import { handoffDraft } from "../util/handoff"
 
 export function DialogModel(props: { integrationID?: string }) {
   const local = useLocal()
@@ -28,6 +29,42 @@ export function DialogModel(props: { integrationID?: string }) {
 
   function select(providerID: string, modelID: string) {
     // k1rothic: a different model mid-conversation starts with a cold prompt cache.
+    const before = local.model.standard()
+    if (route.data.type === "session" && before && before.providerID !== providerID) {
+      const session = data.session.get(route.data.sessionID)
+      const messages = data.session.message.list(route.data.sessionID)
+      if (session && messages.some((message) => message.type === "user")) {
+        dialog.replace(() => (
+          <DialogSelect
+            title={`Switch to ${modelID}`}
+            options={[
+              { value: "stay", title: "Switch in this chat", onSelect: () => apply(providerID, modelID) },
+              {
+                value: "handoff",
+                title: "New chat with editable summary",
+                description: "Review the draft before sending",
+                onSelect: () => {
+                  const agent = local.agent.current()
+                  const text = handoffDraft(session.title, messages, session.revert?.messageID)
+                  route.navigate({
+                    type: "home",
+                    location: session.location,
+                    prompt: { text, files: [], pasted: [], agents: [] },
+                  })
+                  if (agent) local.agent.set(agent.id)
+                  apply(providerID, modelID)
+                },
+              },
+            ]}
+          />
+        ))
+        return
+      }
+    }
+    apply(providerID, modelID)
+  }
+
+  function apply(providerID: string, modelID: string) {
     const before = local.model.standard()
     const conversation = route.data.type === "session" && data.session.message.list(route.data.sessionID).length > 0
     if (conversation && before && (before.providerID !== providerID || before.modelID !== modelID))

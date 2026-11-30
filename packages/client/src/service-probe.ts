@@ -52,7 +52,15 @@ export async function probeResult(info: Info, timeout = defaultEnsureTiming.requ
     auth: info.password === undefined ? undefined : { type: "basic", username: "k1rothic", password: info.password },
   } satisfies Endpoint
   const signal = AbortSignal.timeout(timeout)
-  const result = await fetch(new URL("/api/info", info.url), { headers: headers(endpoint), signal })
+  const url = new URL("/api/info", info.url)
+  const result = await fetch(url, { headers: headers(endpoint), signal })
+    .then(async (response) => {
+      if (response.status !== 401 || !endpoint.auth) return response
+      // Pre-rebrand daemons use the same registration password with the legacy Basic username.
+      await response.body?.cancel()
+      endpoint.auth.username = "opencode"
+      return fetch(url, { headers: headers(endpoint), signal })
+    })
     .then(async (response) => ({
       response,
       body: response.status === 404 ? undefined : ((await response.json()) as unknown),
