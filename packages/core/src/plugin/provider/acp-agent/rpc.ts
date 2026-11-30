@@ -38,7 +38,7 @@ export async function start(input: Command & { readonly cwd: string }): Promise<
   const { spawn } = await import("node:child_process")
   // npm installs Windows shims as .cmd files, which only start through a shell. The arguments are fixed by k1rothic.
   const shell = process.platform === "win32" && [".cmd", ".bat"].includes(path.extname(input.command).toLowerCase())
-  const child: ChildProcessWithoutNullStreams = spawn(input.command, [...input.args], {
+  const child: ChildProcessWithoutNullStreams = spawn(shell ? `"${input.command}"` : input.command, [...input.args], {
     cwd: input.cwd,
     env: { ...process.env, ...input.env },
     stdio: ["pipe", "pipe", "pipe"],

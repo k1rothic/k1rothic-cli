@@ -156,7 +156,7 @@ export function DialogIntegration(
         title: integration.name,
         value: integration.id,
         description: vendor
-          ? `${vendor.plan} · ${vendor.binary} in the background`
+          ? `${vendor.binary} in the background`
           : methods.length === 0
             ? "Environment only"
             : undefined,

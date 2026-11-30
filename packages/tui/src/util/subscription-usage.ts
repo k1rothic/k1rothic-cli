@@ -34,7 +34,7 @@ const decodeCodexResponse = Schema.decodeUnknownOption(
 )
 const decodeCodexLimits = Schema.decodeUnknownOption(CodexLimits)
 
-export async function readCodexUsage(vendor: Vendor, signal: AbortSignal): Promise<SubscriptionWindow[]> {
+async function codexRead(vendor: Vendor, signal: AbortSignal, method: "account/read" | "account/rateLimits/read"): Promise<unknown> {
   const executable = locate(vendor)
   if (!executable) return []
   const shell = process.platform === "win32" && /\.(cmd|bat)$/i.test(executable)
@@ -58,27 +58,9 @@ export async function readCodexUsage(vendor: Vendor, signal: AbortSignal): Promi
       if (response._tag === "None") continue
       if (response.value.id === 1) {
         if (response.value.result === undefined) return []
-        child.stdin.write('{"method":"initialized"}\n{"id":2,"method":"account/rateLimits/read"}\n')
+        child.stdin.write('{"method":"initialized"}\n' + JSON.stringify({ id: 2, method, params: {} }) + "\n")
       }
-      if (response.value.id === 2) {
-        const limits = decodeCodexLimits(response.value.result)
-        if (limits._tag === "None") return []
-        const groups = Object.values(limits.value.rateLimitsByLimitId ?? {})
-        return (groups.length ? groups : [limits.value.rateLimits]).flatMap((group) =>
-          [group.primary, group.secondary].flatMap((window, index) => {
-            if (!window) return []
-            const duration = formatDuration(window.windowDurationMins ?? 0, index)
-            const name = group.limitName || group.limitId
-            return [
-              {
-                label: name && name !== "codex" ? `${name} · ${duration}` : duration,
-                remaining: remaining(window.usedPercent),
-                resetsAt: window.resetsAt != null ? window.resetsAt * 1000 : undefined,
-              },
-            ]
-          }),
-        )
-      }
+      if (response.value.id === 2) return response.value.result
     }
     return []
   } finally {
@@ -86,6 +68,63 @@ export async function readCodexUsage(vendor: Vendor, signal: AbortSignal): Promi
     child.stdin.end()
     if (child.exitCode === null && !child.killed) child.kill()
   }
+}
+
+export async function readCodexUsage(vendor: Vendor, signal: AbortSignal): Promise<SubscriptionWindow[]> {
+  const limits = decodeCodexLimits(await codexRead(vendor, signal, "account/rateLimits/read"))
+  if (limits._tag === "None") return []
+  const groups = Object.values(limits.value.rateLimitsByLimitId ?? {})
+  return (groups.length ? groups : [limits.value.rateLimits]).flatMap((group) =>
+    [group.primary, group.secondary].flatMap((window, index) => {
+      if (!window) return []
+      const duration = formatDuration(window.windowDurationMins ?? 0, index)
+      const name = group.limitName || group.limitId
+      return [
+        {
+          label: name && name !== "codex" ? `${name} · ${duration}` : duration,
+          remaining: remaining(window.usedPercent),
+          resetsAt: window.resetsAt != null ? window.resetsAt * 1000 : undefined,
+        },
+      ]
+    }),
+  )
+}
+
+const decodeAccount = Schema.decodeUnknownOption(Schema.Struct({
+  account: Schema.NullOr(Schema.Struct({ type: Schema.String, planType: Schema.optionalKey(Schema.NullOr(Schema.String)) })),
+}))
+
+const decodeClaude = Schema.decodeUnknownOption(Schema.fromJsonString(Schema.Struct({
+  loggedIn: Schema.Boolean,
+  authMethod: Schema.optionalKey(Schema.String),
+  subscriptionType: Schema.optionalKey(Schema.NullOr(Schema.String)),
+})))
+
+export async function readPlan(vendor: Vendor, signal: AbortSignal): Promise<string> {
+  if (vendor.id === "codex") {
+    const result = decodeAccount(await codexRead(vendor, signal, "account/read"))
+    if (result._tag === "Some") {
+      const account = result.value.account
+      if (!account) return "Signed out"
+      if (account.type === "apiKey") return "API key"
+      if (account.planType && account.planType !== "unknown") return `ChatGPT ${account.planType[0]!.toUpperCase() + account.planType.slice(1)}`
+    }
+  }
+  if (vendor.id === "claude") {
+    const executable = locate(vendor)
+    if (!executable) return "CLI not installed"
+    const shell = process.platform === "win32" && /\.(cmd|bat)$/i.test(executable)
+    const result = await exec(shell ? `"${executable}"` : executable, ["auth", "status", "--json"], {
+      env: childEnv(), cwd: os.homedir(), signal, shell, windowsHide: true, timeout: 8000,
+    }).then((r) => r.stdout, (e: { stdout?: string }) => e.stdout ?? "")
+    const status = decodeClaude(result)
+    if (status._tag === "Some") {
+      if (!status.value.loggedIn) return "Signed out"
+      if (status.value.authMethod === "api_key") return "API key"
+      if (status.value.subscriptionType) return `Claude ${status.value.subscriptionType}`
+    }
+  }
+  return "Plan unavailable"
 }
 
 const decodeAntigravityUsage = Schema.decodeUnknownOption(

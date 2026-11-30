@@ -15,6 +15,7 @@
 //    Installing only happens when the user picks "Install" and confirms; it
 //    runs the vendor's official installer visibly in the terminal.
 import type { CliRenderer } from "@opentui/core"
+import { codexModels } from "@k1rothic/util/codex-models"
 import { vibeModels } from "@k1rothic/util/vibe-models"
 import { spawn } from "node:child_process"
 import { existsSync } from "node:fs"
@@ -35,7 +36,6 @@ export interface Vendor {
   readonly providerID: string
   readonly name: string
   readonly binary: string
-  readonly plan: string
   readonly install: string
   readonly terms: string
   /** The vendor's official one-line installer, run only after the user confirms. */
@@ -55,7 +55,6 @@ export const vendors: readonly Vendor[] = [
     providerID: "claude-agent",
     name: "Claude Code",
     binary: "claude",
-    plan: "Claude Pro / Max",
     install: "https://code.claude.com/docs/en/setup",
     terms: "https://www.anthropic.com/legal/consumer-terms",
     installer: {
@@ -78,7 +77,6 @@ export const vendors: readonly Vendor[] = [
     providerID: "codex-agent",
     name: "OpenAI Codex CLI",
     binary: "codex",
-    plan: "ChatGPT Plus / Pro",
     install: "https://developers.openai.com/codex/cli",
     terms: "https://openai.com/policies/terms-of-use",
     installer: {
@@ -91,20 +89,13 @@ export const vendors: readonly Vendor[] = [
     ],
     signIn: ["login"],
     resume: ["resume", "--last"],
-    models: [
-      { id: "gpt-6.2-astra", title: "GPT-6.2 Astra", description: "most capable" },
-      { id: "gpt-6.2-sol", title: "GPT-6.2 Sol", description: "everyday coding" },
-      { id: "gpt-6.1-sol", title: "GPT-6.1 Sol", description: "complex work, lower cost" },
-      { id: "gpt-6.1-terra", title: "GPT-6.1 Terra", description: "fast and efficient" },
-      { id: "gpt-6-luna", title: "GPT-6 Luna", description: "focused, high-volume tasks" },
-    ],
+    models: codexModels,
   },
   {
     id: "agy",
     providerID: "antigravity-agent",
     name: "Google Antigravity",
     binary: "agy",
-    plan: "Google AI Pro / Ultra",
     install: "https://antigravity.google/docs/getting-started/",
     terms: "https://policies.google.com/terms",
     installer: {
@@ -130,7 +121,6 @@ export const vendors: readonly Vendor[] = [
     providerID: "vibe-agent",
     name: "Mistral Vibe",
     binary: "vibe",
-    plan: "Mistral account or API key",
     install: "https://github.com/mistralai/mistral-vibe",
     terms: "https://mistral.ai/terms",
     installer: {

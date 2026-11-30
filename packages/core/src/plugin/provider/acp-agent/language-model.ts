@@ -33,6 +33,7 @@ export class Model implements LanguageModelV3 {
     const signal = options.abortSignal ? AbortSignal.any([abort.signal, options.abortSignal]) : abort.signal
     const headers = options.headers ?? {}
     const sessionID = headers[KIND_HEADER] === "primary" ? headers[SESSION_HEADER] : undefined
+    const settings = options.providerOptions?.[this.provider]
     const convert = converter(this.tool)
     let closed = false
     let task: Promise<void> = Promise.resolve()
@@ -43,7 +44,8 @@ export class Model implements LanguageModelV3 {
           .run(
             {
               sessionID,
-              model: this.modelId,
+              model: typeof settings?.acpModel === "string" ? settings.acpModel : this.modelId,
+              effort: typeof settings?.effort === "string" ? settings.effort : undefined,
               prompt: options.prompt,
               emit: (update) => {
                 if (closed) return

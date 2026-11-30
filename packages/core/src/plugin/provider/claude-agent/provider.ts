@@ -58,7 +58,7 @@ export const register = Effect.fn("ClaudeProvider.register")(function* (
         id: ID,
         // k1rothic: named like the other subscription CLIs
         name: "Claude Code (subscription)",
-        activation: "auto",
+        activation: io.which() ? "enabled" : "auto",
         package: Provider.aisdk(PACKAGE),
       },
       models: current.catalog.models.map((model) => toModel(model, prices)),
@@ -94,7 +94,7 @@ export const register = Effect.fn("ClaudeProvider.register")(function* (
   )
 
   // Without a saved list there is no model to pick, so the first message that would fill it can never be sent.
-  if (current.catalog.models.length === 0 && (yield* ctx.integration.connection.active(ID))) {
+  if (!current.catalog.models.some((model) => !model.hidden) && (io.which() || (yield* ctx.integration.connection.active(ID)))) {
     yield* status.refresh().pipe(Effect.forkScoped)
   }
 })

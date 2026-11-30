@@ -1,6 +1,7 @@
 export * as AcpAgents from "./agents.js"
 
 import os from "node:os"
+import { codexModels } from "@k1rothic/util/codex-models"
 import { vibeModels } from "@k1rothic/util/vibe-models"
 import path from "node:path"
 import { existsSync } from "node:fs"
@@ -38,16 +39,23 @@ export const antigravity: Definition = {
   name: "Antigravity (subscription)",
   integrationLabel: "Antigravity login (sign in inside agy)",
   installURL: "https://antigravity.google/docs/cli",
-  signIn: "Sign in to Antigravity first: run `agy` in a terminal (or /official → Antigravity → Sign in), then try again.",
+  signIn:
+    "Sign in to Antigravity first: run `agy` in a terminal (or /official → Antigravity → Sign in), then try again.",
   command: () => {
-    const agy = find("agy", [path.join(localAppData(), "agy", "bin", exe("agy")), path.join(home, ".local", "bin", exe("agy"))])
+    const agy = find("agy", [
+      path.join(localAppData(), "agy", "bin", exe("agy")),
+      path.join(home, ".local", "bin", exe("agy")),
+    ])
     return agy ? { command: agy, args: ["acp"] } : undefined
   },
   models: [
     { id: "default", name: "Default (agy setting)" },
     { id: "gemini-4-hydrogen-high", name: "Gemini 4 Hydrogen (High)" },
+    { id: "gemini-4-hydrogen-low", name: "Gemini 4 Hydrogen (Low)" },
+    { id: "gemini-4-hydrogen-xhigh", name: "Gemini 4 Hydrogen (XHigh)" },
     { id: "gemini-4-hydrogen-medium", name: "Gemini 4 Hydrogen (Medium)" },
     { id: "gemini-3.8-flash-high", name: "Gemini 3.8 Flash (High)" },
+    { id: "gemini-3.8-flash-medium", name: "Gemini 3.8 Flash (Medium)" },
     { id: "gemini-3.8-flash-low", name: "Gemini 3.8 Flash (Low)" },
   ],
 }
@@ -72,7 +80,10 @@ export const codex: Definition = {
     if (!npx) return undefined
     return { command: npx, args: ["-y", "@agentclientprotocol/codex-acp"], env }
   },
-  models: [{ id: "default", name: "Default (codex setting)" }],
+  models: [
+    { id: "default", name: "Default (codex setting)" },
+    ...codexModels.map((model) => ({ id: model.id, name: model.title })),
+  ],
 }
 
 export const vibe: Definition = {
@@ -82,7 +93,9 @@ export const vibe: Definition = {
   installURL: "https://github.com/mistralai/mistral-vibe",
   signIn: "Run `vibe --setup` or open /official → Mistral Vibe → Sign in, then try again.",
   command: () => {
-    const bin = find("vibe-acp", [path.join(process.env.UV_TOOL_BIN_DIR ?? path.join(home, ".local", "bin"), exe("vibe-acp"))])
+    const bin = find("vibe-acp", [
+      path.join(process.env.UV_TOOL_BIN_DIR ?? path.join(home, ".local", "bin"), exe("vibe-acp")),
+    ])
     return bin ? { command: bin, args: [] } : undefined
   },
   models: [{ id: "default", name: "Default (Vibe setting)" }, ...vibeModels],

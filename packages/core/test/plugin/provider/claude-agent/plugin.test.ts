@@ -111,7 +111,6 @@ const sonnetCost = Effect.fn(function* (account: AccountInfo, env?: Record<strin
   const onConnect = FakeClaude.expectStartup({ account })
   const claude = FakeClaude.make([onConnect])
   yield* addPlugin(FakeIO.make({ claude, env }))
-  yield* connect
   yield* Effect.promise(() => claude.reached(onConnect))
   const models = yield* eventually(claudeModels, (models) => models.length > 0)
   claude.check()
@@ -142,15 +141,11 @@ describe("ClaudeAgentPlugin", () => {
 })
 
 describe("ClaudeAgentPlugin models", () => {
-  it.live("starts without models or a claude run, and connecting fills and saves the list", () =>
+  it.live("discovers and saves installed Claude models without an explicit connection", () =>
     Effect.gen(function* () {
       const onConnect = FakeClaude.expectStartup()
       const claude = FakeClaude.make([onConnect])
       yield* addPlugin(FakeIO.make({ claude }))
-      expect(yield* claudeModels).toEqual([])
-      expect(claude.runs).toHaveLength(0)
-
-      yield* connect
       yield* Effect.promise(() => claude.reached(onConnect))
       const models = yield* eventually(claudeModels, (models) => models.length > 0)
       expect(models.map((model) => model.id)).not.toContain("default")
@@ -367,8 +362,8 @@ describe("ClaudeAgentPlugin connection", () => {
     Effect.gen(function* () {
       const onConnect = FakeClaude.expectStartup({ recording: "startup-logged-out" })
       const claude = FakeClaude.make([onConnect])
-      yield* addPlugin(FakeIO.make({ claude }))
       yield* connect
+      yield* addPlugin(FakeIO.make({ claude }))
       yield* Effect.promise(() => claude.reached(onConnect))
       const status = yield* eventually(connectionStatus, (status) => status !== undefined)
       expect(status).toMatchObject({ status: "needs_auth", message: expect.stringContaining("claude auth login") })
@@ -381,8 +376,8 @@ describe("ClaudeAgentPlugin connection", () => {
       const onConnect = FakeClaude.expectStartup()
       onConnect.reply.claude_code_version = "2.1.247"
       const claude = FakeClaude.make([onConnect])
-      yield* addPlugin(FakeIO.make({ claude }))
       yield* connect
+      yield* addPlugin(FakeIO.make({ claude }))
       yield* eventually(claudeModels, (models) => models.length > 0)
       expect(yield* connectionStatus).toBeUndefined()
       claude.check()

@@ -36,15 +36,14 @@ export const make = (definition: AcpAgents.Definition) =>
       const run = Effect.runPromiseWith(context)
       const directory = ctx.location.directory
       const saved = Schema.decodeUnknownOption(Catalog)(yield* ctx.storage.get(MODELS_KEY))
-      const catalog = { current: Option.getOrElse(saved, () => definition.models) }
+      const cached = Option.getOrElse(saved, () => definition.models)
+      const catalog = { current: cached.some((model) => model.id !== "default") ? cached : definition.models }
 
       const sessions = AcpSessions.make({
         definition,
         directory,
         load: (sessionID) =>
-          run(ctx.storage.get(sessionKey(sessionID))).then((value) =>
-            typeof value === "string" ? value : undefined,
-          ),
+          run(ctx.storage.get(sessionKey(sessionID))).then((value) => (typeof value === "string" ? value : undefined)),
         save: (sessionID, acpSessionID) => run(ctx.storage.set(sessionKey(sessionID), acpSessionID)),
         permission: (input) =>
           run(
@@ -67,17 +66,21 @@ export const make = (definition: AcpAgents.Definition) =>
           ]
           if (JSON.stringify(next) === JSON.stringify(catalog.current)) return
           catalog.current = next
-          void run(
-            ctx.storage.set(MODELS_KEY, next).pipe(Effect.andThen(ctx.provider.reload()), Effect.ignore),
-          )
+          void run(ctx.storage.set(MODELS_KEY, next).pipe(Effect.andThen(ctx.provider.reload()), Effect.ignore))
         },
       })
       yield* Effect.addFinalizer(() => Effect.sync(() => sessions.close()))
 
       yield* ctx.provider.transform((editor) => {
         editor.add({
-          info: { id: providerID, name: definition.name, activation: "auto", package: Provider.aisdk(PACKAGE) },
-          models: catalog.current.map((model) => toModel(providerID, model)),
+          info: {
+            id: providerID,
+            name: definition.name,
+            activation:
+              definition.providerID === AcpAgents.codex.providerID && definition.command() ? "enabled" : "auto",
+            package: Provider.aisdk(PACKAGE),
+          },
+          models: catalogModels(providerID, catalog.current),
         })
       })
 
@@ -164,6 +167,54 @@ export const make = (definition: AcpAgents.Definition) =>
       )
     }),
   } satisfies PluginInternal.InternalPlugin)
+
+function catalogModels(providerID: Provider.ID, listed: AcpAgents.Definition["models"]) {
+  const models = new Map<string, Model.Info>()
+  for (const model of listed) {
+    const suffix =
+      providerID === "codex-agent"
+        ? model.id.match(/\[(low|medium|high|xhigh|max|ultra)\]$/)
+        : providerID === "antigravity-agent" && /\((low|medium|high|xhigh|max)\)$/i.test(model.name)
+          ? model.id.match(/-(low|medium|high|xhigh|max)$/)
+          : undefined
+    const group = suffix && model.id.slice(0, -suffix[0].length)
+    const grouped =
+      group &&
+      (providerID === "codex-agent" ||
+        listed.some(
+          (other) => other.id !== model.id && other.id.replace(/-(low|medium|high|xhigh|max)$/, "") === group,
+        ))
+    const id = grouped ? group : model.id
+    const entry =
+      models.get(id) ??
+      toModel(providerID, { id, name: grouped ? model.name.replace(/\s*\([^()]*\)$/, "") : model.name })
+    models.set(id, entry)
+    if (suffix && grouped) {
+      models.set(id, { ...entry, variants: [...entry.variants, { id: Model.VariantID.make(suffix[1]!), settings: { acpModel: model.id } }] })
+    } else if (providerID === "codex-agent" && id.startsWith("gpt-")) {
+      const levels = ["low", "medium", "high", "xhigh", "max", ...(id.endsWith("-luna") ? [] : ["ultra"])]
+      const variants = levels.map((level) => ({
+        id: Model.VariantID.make(level),
+        settings: { acpModel: id + "[" + level + "]" },
+      }))
+      models.set(id, { ...entry, variants })
+    } else if (providerID === "vibe-agent") {
+      const levels: Record<string, string[]> = {
+        "mistral-large-4-0": ["low", "medium", "high"],
+        "mistral-medium-latest": ["off", "high"],
+        "zai-glm-5-3": ["low", "high", "max"],
+        "zai-glm-5-3-flash": ["low", "high", "max"],
+        "deepseek-v4-1-flash-1017": ["off", "low", "high", "max"],
+      }
+      const variants = (levels[id] ?? []).map((level) => ({
+        id: Model.VariantID.make(level),
+        settings: { effort: level },
+      }))
+      models.set(id, { ...entry, variants })
+    }
+  }
+  return [...models.values()]
+}
 
 function toModel(providerID: Provider.ID, model: { readonly id: string; readonly name: string }): Model.Info {
   const defaults = Model.Info.default(providerID, Model.ID.make(model.id))

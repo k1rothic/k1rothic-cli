@@ -15,6 +15,7 @@ const AUTH_REQUIRED = -32000
 export interface Request {
   // Only the chat's own requests have one. Side calls (titles, summaries) run in a throwaway conversation.
   readonly sessionID?: string
+  readonly effort?: string
   readonly model: string
   readonly prompt: LanguageModelV3Prompt
   readonly emit: (update: Record<string, unknown>) => void
@@ -56,6 +57,9 @@ interface Conversation {
   readonly control: ModelControl
   readonly initialModel?: string
   model?: string
+  available: readonly string[]
+  thinking?: string
+  effort?: string
 }
 
 interface Entry {
@@ -164,22 +168,34 @@ export function make(deps: Dependencies): Interface {
   const conversation = (id: string, response: Record<string, unknown>): Conversation => {
     const listed = listModels(response)
     if (listed.models.length > 0) deps.models(listed.models)
-    return { id, control: listed.control, initialModel: listed.current }
+    return {
+      id,
+      control: listed.control,
+      initialModel: listed.current,
+      available: listed.models.map((item) => item.id),
+      thinking: thinking(response),
+    }
   }
 
   const applyModel = async (live: Live, conversation: Conversation, model: string) => {
-    const target = model === "default" ? conversation.initialModel : model
+    const preferred = model === "default" ? conversation.initialModel : model
+    const target = conversation.available.includes(preferred ?? "")
+      ? preferred
+      : ([model + "[medium]", model + "-high"].find((id) => conversation.available.includes(id)) ?? preferred)
     if (!target || conversation.control.type === "none") return
     // A resumed conversation starts on the CLI's default model again, so the model is set on every new process.
     if ((conversation.model ?? conversation.initialModel) === target) return
     if (conversation.control.type === "models")
       await live.connection.request("session/set_model", { sessionId: conversation.id, modelId: target })
-    if (conversation.control.type === "config")
-      await live.connection.request("session/set_config_option", {
+    if (conversation.control.type === "config") {
+      const result = await live.connection.request("session/set_config_option", {
         sessionId: conversation.id,
         configId: conversation.control.configID,
         value: target,
       })
+      conversation.thinking = thinking(record(result))
+      conversation.effort = undefined
+    }
     conversation.model = target
   }
 
@@ -189,6 +205,16 @@ export function make(deps: Dependencies): Interface {
     const live = await spawn(entry)
     const opened = await open(entry, live, request.sessionID)
     await applyModel(live, opened.conversation, request.model)
+    const conversation = opened.conversation
+    const effort = request.effort ?? conversation.thinking
+    if (effort && effort !== (conversation.effort ?? conversation.thinking)) {
+      await live.connection.request("session/set_config_option", {
+        sessionId: conversation.id,
+        configId: "thinking",
+        value: effort,
+      })
+      conversation.effort = effort
+    }
     const prompt = request.sessionID
       ? AcpPrompt.latest(request.prompt, opened.fresh)
       : AcpPrompt.standalone(request.prompt)
@@ -221,13 +247,15 @@ export function make(deps: Dependencies): Interface {
     const sessionID = request.sessionID
     const entry = entries.get(sessionID) ?? { queue: Promise.resolve() }
     entries.set(sessionID, entry)
-    const next = entry.queue.catch(() => undefined).then(() =>
-      turn(entry, request, signal).finally(() => {
-        if (entry.idle) clearTimeout(entry.idle)
-        entry.idle = setTimeout(() => stop(entry), IDLE_MS)
-        entry.idle.unref?.()
-      }),
-    )
+    const next = entry.queue
+      .catch(() => undefined)
+      .then(() =>
+        turn(entry, request, signal).finally(() => {
+          if (entry.idle) clearTimeout(entry.idle)
+          entry.idle = setTimeout(() => stop(entry), IDLE_MS)
+          entry.idle.unref?.()
+        }),
+      )
     entry.queue = next
     return next
   }
@@ -257,11 +285,13 @@ function listModels(response: Record<string, unknown>) {
     return {
       control: { type: "models" } as ModelControl,
       current: typeof models.currentModelId === "string" ? models.currentModelId : undefined,
-      models: models.availableModels.filter(AcpRpc.isRecord).flatMap((item) =>
-        typeof item.modelId === "string"
-          ? [{ id: item.modelId, name: typeof item.name === "string" ? item.name : item.modelId }]
-          : [],
-      ),
+      models: models.availableModels
+        .filter(AcpRpc.isRecord)
+        .flatMap((item) =>
+          typeof item.modelId === "string"
+            ? [{ id: item.modelId, name: typeof item.name === "string" ? item.name : item.modelId }]
+            : [],
+        ),
     }
   }
   const options = Array.isArray(response.configOptions) ? response.configOptions.filter(AcpRpc.isRecord) : []
@@ -277,4 +307,11 @@ function listModels(response: Record<string, unknown>) {
         : [],
     ),
   }
+}
+
+function thinking(response: Record<string, unknown>) {
+  const option = Array.isArray(response.configOptions)
+    ? response.configOptions.filter(AcpRpc.isRecord).find((item) => item.id === "thinking")
+    : undefined
+  return typeof option?.currentValue === "string" ? option.currentValue : undefined
 }

@@ -1,7 +1,7 @@
 // k1rothic Mode B: official vendor CLIs (Claude Code, Codex, Antigravity, Mistral Vibe) on the user's own subscription.
 // Install (official installer, after confirmation), sign in (the CLI's own login), and start the CLI
 // interactively on a chosen model. See ../official.ts for the rules.
-import { createMemo } from "solid-js"
+import { createMemo, createResource, onCleanup } from "solid-js"
 import { useRenderer } from "@opentui/solid"
 import { openUrl } from "@k1rothic/util/open"
 import { DialogSelect } from "../ui/dialog-select"
@@ -23,6 +23,7 @@ import {
   type VendorID,
 } from "../official"
 import { errorMessage } from "../util/error"
+import { readPlan } from "../util/subscription-usage"
 import { sym } from "../k1-glyphs"
 
 export const OFFICIAL_CATEGORY = "Subscriptions (official CLIs)"
@@ -119,16 +120,24 @@ function useOfficial(cwd?: string) {
   }
 }
 
+function usePlan(vendor: Vendor) {
+  const executable = locate(vendor)
+  const abort = new AbortController()
+  onCleanup(() => abort.abort())
+  const [plan] = createResource(() => executable, () => readPlan(vendor, abort.signal).catch(() => "Plan unavailable"))
+  return () => executable ? plan() ?? "Checking plan..." : "CLI not installed"
+}
+
 /** The vendors, used by /official. */
 export function DialogOfficial(props: { cwd?: string }) {
   const dialog = useDialog()
+  const rows = vendors.map((vendor) => ({ vendor, plan: usePlan(vendor) }))
   const options = createMemo(() =>
-    vendors.map((vendor) => {
-      const path = locate(vendor)
+    rows.map(({ vendor, plan }) => {
       return {
         value: vendor.id,
         title: `${vendor.name} (${vendor.binary})`,
-        description: path ? `${vendor.plan} · ${path}` : `${vendor.plan} · not installed`,
+        description: plan(),
         onSelect: () => dialog.replace(() => <DialogOfficialVendor vendor={vendor} cwd={props.cwd} />),
       }
     }),
@@ -141,6 +150,7 @@ export function DialogOfficialVendor(props: { vendor: Vendor; cwd?: string; onIn
   const dialog = useDialog()
   const toast = useToast()
   const official = useOfficial(props.cwd)
+  const plan = usePlan(props.vendor)
   const executable = locate(props.vendor)
   const pick = (model?: string) =>
     dialog.replace(() => <DialogOfficialStart vendor={props.vendor} model={model} cwd={props.cwd} />)
@@ -170,7 +180,7 @@ export function DialogOfficialVendor(props: { vendor: Vendor; cwd?: string; onIn
   const last = official.lastModel(props.vendor)
   return (
     <DialogSelect
-      title={`${props.vendor.name} · ${props.vendor.plan}`}
+      title={`${props.vendor.name} · ${plan()}`}
       options={[
         {
           value: "",
